@@ -69,6 +69,40 @@ describe('fuel grades in routing', () => {
       { kind: 'jump', fuelStateAfter: { refined: 0, unknown: 5 } },
     ]);
   });
+  it('uses the same itinerary tie-break with and without a no-mixing policy', () => {
+    const systems = [
+      world('s', 1, 'X'),
+      { ...world('b', 2, 'A'), unrefinedFuelAvailable: false },
+      { ...world('a', 4, 'A'), unrefinedFuelAvailable: false },
+      world('t', 5, 'X'),
+    ];
+    const vessel = {
+      ...ship,
+      displacementTons: 200,
+      jumpRating: 3,
+      jumpFuelCapacityTons: 60,
+    };
+    for (const preference of ['lowest-fuel-cost', 'fewest-jumps'] as const) {
+      for (const mixingPolicy of ['allow', 'forbid'] as const) {
+        const result = createRouter(
+          systems,
+          createClassicTraveller1981Rules(vessel, {
+            initialFuelTons: 60,
+            initialFuelGrade: 'refined',
+            mixingPolicy,
+          }),
+        ).findRoute('s', 't', preference);
+        expect(result.status).toBe('reachable');
+        if (result.status !== 'reachable') throw new Error('Expected a route');
+        expect(result.totalCostCredits).toBe(10000);
+        expect(
+          result.events
+            .filter((event) => event.kind === 'jump')
+            .map((event) => event.toId),
+        ).toEqual(['a', 't']);
+      }
+    }
+  });
   it('respects no-mixing and no-refined-fuel ports', () => {
     const mixed = {
       initialFuelTons: 5,

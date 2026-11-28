@@ -26,6 +26,7 @@ type Label = {
   cost: number;
   jumps: number;
   distance: number;
+  itinerary: number[];
   serial: number;
   parent?: Label;
   event?: RouteEvent;
@@ -63,7 +64,13 @@ export function findStatefulRoute<S extends RouteSystem>(
       preference === 'fewest-jumps'
         ? a.jumps - b.jumps || a.cost - b.cost
         : a.cost - b.cost || a.jumps - b.jumps;
-    return score || a.distance - b.distance || a.serial - b.serial;
+    const primary = score || a.distance - b.distance;
+    if (primary) return primary;
+    for (let i = 0; i < a.itinerary.length; i++) {
+      const delta = a.itinerary[i]! - b.itinerary[i]!;
+      if (delta) return delta;
+    }
+    return a.serial - b.serial;
   };
   const key = (label: Label) =>
     `${label.stage}/${label.world}/${label.fuel.join(',')}`;
@@ -114,6 +121,7 @@ export function findStatefulRoute<S extends RouteSystem>(
     cost: 0,
     jumps: 0,
     distance: 0,
+    itinerary: [],
     serial: serial++,
   });
   let furthest = initialStage;
@@ -181,6 +189,10 @@ export function findStatefulRoute<S extends RouteSystem>(
         fuel: after,
         jumps: label.jumps + 1,
         distance: label.distance + distance,
+        itinerary: [
+          ...label.itinerary,
+          target * levels.length + levels.indexOf(fuel),
+        ],
         serial: serial++,
         parent: label,
         event: {
