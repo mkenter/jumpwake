@@ -417,6 +417,7 @@ export function VesselParticulars({
               setWildernessTiming(
                 vessel.state.wildernessTiming ?? 'typical-week',
               );
+              setScoutServiceLoan(vessel.state.scoutServiceLoan ?? false);
               setTolerant(vessel.ship.unrefinedFuelTolerant ?? false);
               setOperational(Boolean(vessel.design));
               setWeeksPerJump(vessel.ship.powerPlan?.weeksPerJump ?? 1);
