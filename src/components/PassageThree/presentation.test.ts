@@ -2,6 +2,7 @@ import {
   INITIAL_STATE,
   SHIP,
   classicTraveller1981,
+  createClassicTraveller1981Rules,
 } from '../../rules/classicTraveller1981';
 import { describe, expect, it } from 'vitest';
 import { createRouter } from '../../engine';
@@ -84,6 +85,57 @@ describe('calculated passage presentation', () => {
       2,
     );
   });
+  it('aggregates expanded fuel events and preserves conservation', () => {
+    const result = router.findRoute('aster', 'orison');
+    if (result.status !== 'reachable') throw new Error('Expected route');
+    const refuel = result.events.find((event) => event.kind === 'refuel')!;
+    const jump = result.events.find((event) => event.kind === 'jump')!;
+    if (refuel.kind !== 'refuel' || jump.kind !== 'jump')
+      throw new Error('Expected events');
+    const events = [
+      { ...refuel, source: 'starport' as const, tons: 5, costCredits: 500 },
+      { ...refuel, source: 'surface-water' as const, tons: 3, costCredits: 0 },
+      { ...refuel, source: 'scout-base' as const, tons: 2, costCredits: 0 },
+      {
+        ...jump,
+        fuelConsumedTons: 8,
+        operatingFuelConsumedTons: 2,
+        fuelAfterTons: 10,
+        fuelStateAfter: { refined: 4, unknown: 6 },
+      },
+    ];
+    const voyage = presentVoyage(
+      { ...result, events, fuelRemainingTons: 10 },
+      10,
+    );
+    expect(voyage).toMatchObject({
+      consumed: 8,
+      operatingConsumed: 2,
+      purchased: 5,
+      purchasedCost: 500,
+      scooped: 3,
+      scoutFuel: 2,
+      remaining: 10,
+      remainingGrade: { refined: 4, unknown: 6 },
+    });
+    expect(
+      10 +
+        voyage.purchased +
+        voyage.scooped +
+        voyage.scoutFuel -
+        voyage.consumed -
+        voyage.operatingConsumed!,
+    ).toBe(voyage.remaining);
+    const stationary = router.findRoute('aster', 'aster');
+    if (stationary.status !== 'reachable') throw new Error('Expected route');
+    expect(presentVoyage(stationary, 60)).toMatchObject({
+      consumed: 0,
+      operatingConsumed: 0,
+      purchasedCost: 0,
+      remaining: 60,
+    });
+    expect(presentVoyage(result, 60).operatingConsumed).toBeUndefined();
+  });
   it('derives facilities from the authoritative data', () => {
     expect(worlds.find((w) => w.id === 'serein')?.fuel).toBe(
       'Unrefined · Cr100/t',
@@ -139,6 +191,47 @@ const routeStops = (result: Parameters<typeof formatStops>[0]) =>
   formatStops(result, worldById);
 
 describe('passage Markdown', () => {
+  it('reports shared capacity and zero modeled plant use in the totals and legs', () => {
+    const ship = {
+      ...SHIP,
+      powerPlan: { plantRating: 1, tankageTons: 80, weeksPerJump: 0 },
+    };
+    const state = { ...INITIAL_STATE, initialFuelTons: 60 };
+    const result = createRouter(
+      EMBER_REACH,
+      createClassicTraveller1981Rules(ship, state),
+    ).findRoute('aster', 'drift');
+    if (result.status !== 'reachable') throw new Error('Expected route');
+    const voyage = presentVoyage(result, 60, 'unknown', true);
+    expect(voyage.operatingConsumed).toBe(0);
+    expect(voyage.legs[0]?.operatingFuelConsumedTons).toBe(0);
+    const text = passageMarkdown({
+      chart: { title: 'Chart', source: 'Source', worlds: EMBER_REACH },
+      passage: result,
+      preference: 'lowest-fuel-cost',
+      ship,
+      state,
+      worldById,
+    });
+    expect(text).toContain('of 80 t capacity');
+    expect(text).toContain('power plant consumed 0 t');
+    expect(text).toContain('0 t plant fuel');
+    const stationary = createRouter(
+      EMBER_REACH,
+      createClassicTraveller1981Rules(ship, state),
+    ).findRoute('aster', 'aster');
+    if (stationary.status !== 'reachable') throw new Error('Expected route');
+    expect(
+      passageMarkdown({
+        chart: { title: 'Chart', source: 'Source', worlds: EMBER_REACH },
+        passage: stationary,
+        preference: 'lowest-fuel-cost',
+        ship,
+        state,
+        worldById,
+      }),
+    ).toContain('60 t of 80 t capacity');
+  });
   it('escapes chart and world names and preserves repeated visits and jump distances', () => {
     const result = router.findRoute('aster', 'orison');
     if (result.status !== 'reachable') throw new Error('Expected route');

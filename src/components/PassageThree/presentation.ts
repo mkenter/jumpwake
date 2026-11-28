@@ -124,6 +124,7 @@ export function presentVoyage(
   passage: Extract<RouteResult, { status: 'reachable' }>,
   initialFuel: number,
   initialGrade: 'refined' | 'unrefined' | 'unknown' = 'unknown',
+  zeroPlantAllowance = false,
 ) {
   const initialState = passage.events[0]?.fuelStateBefore ?? {
     [initialGrade]: initialFuel,
@@ -143,13 +144,17 @@ export function presentVoyage(
     operatingConsumed = 0,
     purchased = 0,
     scooped = 0,
-    scoutFuel = 0;
+    scoutFuel = 0,
+    purchasedCost = 0;
+  let operatingKnown = true;
   for (const event of passage.events) {
     const visit = visits[visits.length - 1]!;
     if (event.kind === 'refuel') {
       visit.transactions.push(event);
       visit.departure = event.fuelAfterTons;
       if (event.fuelStateAfter) visit.departureGrade = event.fuelStateAfter;
+      else delete visit.departureGrade;
+      purchasedCost += event.costCredits;
       if (event.source === 'gas-giant' || event.source === 'surface-water')
         scooped += event.tons;
       else if (event.source === 'starport') purchased += event.tons;
@@ -157,9 +162,17 @@ export function presentVoyage(
     } else {
       visit.departure = event.fuelBeforeTons;
       if (event.fuelStateBefore) visit.departureGrade = event.fuelStateBefore;
+      else delete visit.departureGrade;
       consumed += event.fuelConsumedTons;
-      operatingConsumed += event.operatingFuelConsumedTons ?? 0;
-      legs.push(event);
+      const plantConsumed =
+        event.operatingFuelConsumedTons ?? (zeroPlantAllowance ? 0 : undefined);
+      if (plantConsumed === undefined) operatingKnown = false;
+      else operatingConsumed += plantConsumed;
+      legs.push(
+        plantConsumed === undefined
+          ? event
+          : { ...event, operatingFuelConsumedTons: plantConsumed },
+      );
       visits.push({
         world: event.toId,
         arrival: event.fuelAfterTons,
@@ -178,11 +191,13 @@ export function presentVoyage(
     visits,
     legs,
     consumed,
-    operatingConsumed,
+    operatingConsumed: operatingKnown ? operatingConsumed : undefined,
+    purchasedCost,
     purchased,
     scooped,
     scoutFuel,
     remaining: passage.fuelRemainingTons,
+    remainingGrade: visits[visits.length - 1]!.departureGrade,
   };
 }
 
@@ -238,6 +253,7 @@ export function passageMarkdown({
     passage,
     state.initialFuelTons,
     state.initialFuelGrade,
+    ship.powerPlan?.weeksPerJump === 0,
   );
   return [
     `# Passage: ${escape(origin.name)} to ${escape(destination.name)}`,
@@ -251,10 +267,10 @@ export function passageMarkdown({
     `- Starting ${ship.powerPlan ? 'total' : 'jump'} fuel: ${state.initialFuelTons} t`,
     `- Jumps: ${passage.jumpCount}`,
     `- Distance: ${passage.totalDistance} pc`,
-    `- Purchased fuel: ${credits(passage.totalCostCredits)}`,
+    `- Purchased fuel: ${credits(voyage.purchasedCost)}`,
     '',
-    `- Arrival fuel: ${voyage.remaining} t`,
-    `- Fuel: start ${state.initialFuelTons} t; jump consumed ${voyage.consumed} t; power plant consumed ${voyage.operatingConsumed} t; purchased ${voyage.purchased} t; scooped ${voyage.scooped} t; scout fuel ${voyage.scoutFuel} t; remaining ${voyage.remaining} t`,
+    `- Arrival fuel: ${voyage.remaining} t of ${ship.powerPlan?.tankageTons ?? ship.jumpFuelCapacityTons} t capacity (${describeFuelState(voyage.remainingGrade)})`,
+    `- Fuel: start ${state.initialFuelTons} t; jump consumed ${voyage.consumed} t; power plant consumed ${!ship.powerPlan ? 'not modeled' : voyage.operatingConsumed === undefined ? 'unknown' : `${voyage.operatingConsumed} t`}; purchased ${voyage.purchased} t; scooped ${voyage.scooped} t; scout fuel ${voyage.scoutFuel} t; remaining ${voyage.remaining} t of ${ship.powerPlan?.tankageTons ?? ship.jumpFuelCapacityTons} t capacity (${describeFuelState(voyage.remainingGrade)})`,
     '',
     '## Voyage',
     ...voyage.visits.flatMap((visit, i) => [
@@ -265,7 +281,7 @@ export function passageMarkdown({
       ),
       ...(voyage.legs[i]
         ? [
-            `   - Jump ${escape(worldById(voyage.legs[i]!.fromId).name)} → ${escape(worldById(voyage.legs[i]!.toId).name)}: ${voyage.legs[i]!.distance} pc; consumed ${voyage.legs[i]!.fuelConsumedTons} t jump fuel; ${voyage.legs[i]!.operatingFuelConsumedTons ?? 0} t plant fuel; remaining ${voyage.legs[i]!.fuelAfterTons} t`,
+            `   - Jump ${escape(worldById(voyage.legs[i]!.fromId).name)} → ${escape(worldById(voyage.legs[i]!.toId).name)}: ${voyage.legs[i]!.distance} pc; consumed ${voyage.legs[i]!.fuelConsumedTons} t jump fuel; ${voyage.legs[i]!.operatingFuelConsumedTons === undefined ? (ship.powerPlan ? 'plant fuel unknown' : 'plant fuel not modeled') : `${voyage.legs[i]!.operatingFuelConsumedTons} t plant fuel`}; remaining ${voyage.legs[i]!.fuelAfterTons} t`,
           ]
         : []),
     ]),

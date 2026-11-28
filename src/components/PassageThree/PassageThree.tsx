@@ -209,9 +209,14 @@ export function PassageThree({
     [stops],
   );
   const voyage = passage
-    ? presentVoyage(passage, state.initialFuelTons, state.initialFuelGrade)
+    ? presentVoyage(
+        passage,
+        state.initialFuelTons,
+        state.initialFuelGrade,
+        ship.powerPlan?.weeksPerJump === 0,
+      )
     : null;
-  const cost = passage?.totalCostCredits ?? 0;
+  const cost = voyage?.purchasedCost ?? 0;
   const distance = passage?.totalDistance ?? 0;
   const unreachableReason = useMemo(() => {
     const failedLeg = result?.status === 'unreachable' ? result.failedLeg : -1;
@@ -901,12 +906,24 @@ export function PassageThree({
                 <p className={styles.manifestNote}>
                   {ship.powerPlan ? 'Total fuel' : 'Jump fuel'}: start{' '}
                   {state.initialFuelTons} t · jump consumed {voyage.consumed} t
-                  {ship.powerPlan && (
-                    <> · plant consumed {voyage.operatingConsumed} t</>
+                  {ship.powerPlan ? (
+                    <>
+                      {' '}
+                      · plant consumed{' '}
+                      {voyage.operatingConsumed === undefined
+                        ? 'unknown'
+                        : `${voyage.operatingConsumed} t`}{' '}
+                      (provisional)
+                    </>
+                  ) : (
+                    <> · plant consumption not modeled</>
                   )}{' '}
                   · purchased {voyage.purchased} t · scooped {voyage.scooped} t
                   · scout fuel {voyage.scoutFuel} t · remaining{' '}
-                  {voyage.remaining} t. Initial fuel is a sunk cost.
+                  {voyage.remaining} t of{' '}
+                  {ship.powerPlan?.tankageTons ?? ship.jumpFuelCapacityTons} t
+                  capacity ({describeFuelState(voyage.remainingGrade)}). Initial
+                  fuel is a sunk cost.
                   {ship.powerPlan && (
                     <>
                       {' '}
