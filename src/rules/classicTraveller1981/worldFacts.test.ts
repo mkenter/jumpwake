@@ -7,6 +7,8 @@ import {
   describeWorldFacts,
   portFacilities,
   withFuelOverrides,
+  wildernessAvailability,
+  SHIP,
 } from './index';
 
 describe('CT81 world observations', () => {
@@ -16,6 +18,24 @@ describe('CT81 world observations', () => {
     );
     if (!result.ok) throw new Error(result.errors.join());
     const facts = result.charts[0]!.worlds[0]!.facts!;
+    const ice = result.charts[0]!.worlds[0]!;
+    expect(classicTraveller1981.fuelSources({ ...ice, starport: 'X' })).toEqual(
+      [],
+    );
+    expect(wildernessAvailability(ice, SHIP).surfaceWater).toMatch(/unknown/i);
+    expect(
+      wildernessAvailability(
+        { ...ice, facts: { ...facts, hydrographics: 0 } },
+        SHIP,
+      ).surfaceWater,
+    ).toMatch(/no surface/i);
+    expect(
+      classicTraveller1981.fuelSources({
+        ...ice,
+        starport: 'X',
+        openWater: true,
+      }),
+    ).toMatchObject([{ source: 'surface-water' }]);
     expect(describeWorldFacts(facts)).toEqual({
       size: '12800 km diameter',
       hydrographics: '50% — Ice caps',

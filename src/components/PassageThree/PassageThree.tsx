@@ -810,7 +810,7 @@ export function PassageThree({
                                 id={`${visitDescriptionId}-${index}-transaction-${n}`}
                                 className={clsx(
                                   styles.stopDetails,
-                                  event.source === 'gas-giant'
+                                  event.source !== 'starport'
                                     ? styles.scoopedFuel
                                     : styles.purchasedFuel,
                                 )}
@@ -897,7 +897,8 @@ export function PassageThree({
                     <> · plant consumed {voyage.operatingConsumed} t</>
                   )}{' '}
                   · purchased {voyage.purchased} t · scooped {voyage.scooped} t
-                  · remaining {voyage.remaining} t. Initial fuel is a sunk cost.
+                  · scout fuel {voyage.scoutFuel} t · remaining{' '}
+                  {voyage.remaining} t. Initial fuel is a sunk cost.
                   {ship.powerPlan && (
                     <>
                       {' '}

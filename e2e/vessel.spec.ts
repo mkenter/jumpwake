@@ -284,3 +284,24 @@ test('fuel grade policies persist and appear in the voyage', async ({
     page.getByLabel('Drive equipped for unrefined fuel (referee assertion)'),
   ).toBeChecked();
 });
+
+test('persists referee wilderness timing in the voyage', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Origin' }).selectOption('aster');
+  await page
+    .getByRole('combobox', { name: 'Destination' })
+    .selectOption('cinder');
+  await page.getByRole('button', { name: 'Edit particulars' }).click();
+  await page
+    .getByLabel('Referee wilderness refueling timing')
+    .selectOption('expedited');
+  await page.getByRole('button', { name: 'Apply particulars' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Passage manifest' }),
+  ).toContainText('expedited (referee policy)');
+  await page.reload();
+  await page.getByRole('button', { name: 'Edit particulars' }).click();
+  await expect(
+    page.getByLabel('Referee wilderness refueling timing'),
+  ).toHaveValue('expedited');
+});

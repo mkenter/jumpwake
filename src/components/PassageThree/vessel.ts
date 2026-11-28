@@ -91,6 +91,16 @@ export function parseVessel(
                 ShipOperatingState['fuelGradeConstraint']
               >,
             }),
+        ...(state.scoutServiceLoan === undefined
+          ? {}
+          : { scoutServiceLoan: state.scoutServiceLoan as boolean }),
+        ...(state.wildernessTiming === undefined
+          ? {}
+          : {
+              wildernessTiming: state.wildernessTiming as NonNullable<
+                ShipOperatingState['wildernessTiming']
+              >,
+            }),
         ...(state.mixingPolicy === undefined
           ? {}
           : {

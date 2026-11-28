@@ -163,6 +163,9 @@ export function WorldInspection({
           : describeFuel(rules.fuelSources(world))}
         {(world.starport === '?' || world.gasGiant === null) &&
           ' · Some fuel availability is unknown'}
+        {rules.fuelAvailability?.(world).map((detail) => (
+          <span key={detail}> · {detail}</span>
+        ))}
       </p>
       <div className={styles.actions}>
         <button

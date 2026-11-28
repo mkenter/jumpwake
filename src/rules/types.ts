@@ -7,6 +7,7 @@ export interface FuelSource {
   readonly source: string;
   readonly grade: string;
   readonly creditsPerTon: number;
+  readonly timing?: string;
 }
 /** Optional edition-specific fuel state. Amounts are expressed in fuel units. */
 export interface FuelStateModel {
@@ -38,4 +39,5 @@ export interface TravelRules<S extends RouteSystem> {
   canVisit?(system: S): boolean;
   jumpFuelTons(distance: number): number;
   fuelSources(system: S): readonly FuelSource[];
+  fuelAvailability?(system: S): readonly string[];
 }

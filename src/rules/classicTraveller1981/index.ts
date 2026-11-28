@@ -29,6 +29,10 @@ export interface ShipOperatingState {
   readonly consumptionPolicy?: ConsumptionPolicy;
   readonly fuelGradeConstraint?: 'any' | 'refined-only';
   readonly mixingPolicy?: 'allow' | 'forbid';
+  /** Referee timing choice; informational until elapsed-time routing is implemented. */
+  readonly wildernessTiming?: 'typical-week' | 'expedited';
+  /** Referee confirms the ship qualifies for the scout-service loan benefit. */
+  readonly scoutServiceLoan?: boolean;
 }
 export const SHIP: ShipSpecifications = Object.freeze({
   displacementTons: 200,
@@ -48,6 +52,8 @@ export interface StarSystem {
   readonly starport: Starport | '?';
   readonly gasGiant: boolean | null;
   readonly facts?: WorldFacts;
+  /** Confirmed accessible open water, or an explicit referee assertion. Unknown when omitted. */
+  readonly openWater?: boolean;
   /** Referee override for the assumed availability of unrefined fuel at A/B ports. */
   readonly unrefinedFuelAvailable?: boolean;
 }
@@ -91,6 +97,10 @@ export function validateShip(
       )) ||
     (state.fuelGradeConstraint !== undefined &&
       !['any', 'refined-only'].includes(state.fuelGradeConstraint)) ||
+    (state.scoutServiceLoan !== undefined &&
+      typeof state.scoutServiceLoan !== 'boolean') ||
+    (state.wildernessTiming !== undefined &&
+      !['typical-week', 'expedited'].includes(state.wildernessTiming)) ||
     (state.mixingPolicy !== undefined &&
       !['allow', 'forbid'].includes(state.mixingPolicy))
   )
@@ -143,6 +153,8 @@ export function createClassicTraveller1981Rules(
     consumptionPolicy = 'unrefined-first',
     fuelGradeConstraint = 'any',
     mixingPolicy = 'allow',
+    wildernessTiming = 'typical-week',
+    scoutServiceLoan = false,
   } = state;
   const scale = ship.powerPlan ? 2 : 1;
   const grades: FuelGrade[] = ['refined', 'unrefined', 'unknown'];
@@ -214,6 +226,20 @@ export function createClassicTraveller1981Rules(
           source: 'gas-giant',
           grade: 'unrefined',
           creditsPerTon: 0,
+          timing: wildernessTiming,
+        });
+      if (system.openWater === true && hasFuelScoops && streamlined)
+        sources.push({
+          source: 'surface-water',
+          grade: 'unrefined',
+          creditsPerTon: 0,
+          timing: wildernessTiming,
+        });
+      if (scoutServiceLoan && system.facts?.bases?.includes('S'))
+        sources.push({
+          source: 'scout-base',
+          grade: 'unknown',
+          creditsPerTon: 0,
         });
       if (
         'CD'.includes(system.starport) ||
@@ -233,6 +259,17 @@ export function createClassicTraveller1981Rules(
         });
       return sources;
     },
+    fuelAvailability(system: StarSystem) {
+      const status = wildernessAvailability(system, {
+        ...ship,
+        hasFuelScoops,
+        streamlined,
+      });
+      return [
+        `Gas giant: ${status.gasGiant}`,
+        `Surface water: ${status.surfaceWater}`,
+      ];
+    },
     canVisit(system: StarSystem) {
       return system.facts?.travelProhibited !== true;
     },
@@ -240,6 +277,8 @@ export function createClassicTraveller1981Rules(
       if (
         !['A', 'B', 'C', 'D', 'E', 'X', '?'].includes(system.starport) ||
         (system.gasGiant !== null && typeof system.gasGiant !== 'boolean') ||
+        (system.openWater !== undefined &&
+          typeof system.openWater !== 'boolean') ||
         (system.unrefinedFuelAvailable !== undefined &&
           (typeof system.unrefinedFuelAvailable !== 'boolean' ||
             !'AB'.includes(system.starport)))
@@ -247,6 +286,36 @@ export function createClassicTraveller1981Rules(
         throw new Error('Invalid fuel facilities');
     },
   });
+}
+
+/** CT81 Book 2 pp. 4, 6, 15; Book 3 pp. 5, 7, 16. */
+export function wildernessAvailability(
+  system: StarSystem,
+  ship: ShipSpecifications,
+) {
+  const access = !ship.streamlined
+    ? 'Vessel is not streamlined'
+    : !ship.hasFuelScoops
+      ? 'Vessel lacks fuel scoops'
+      : null;
+  return {
+    gasGiant:
+      access ??
+      (system.gasGiant === null
+        ? 'Gas giant presence unknown'
+        : system.gasGiant
+          ? 'Available'
+          : 'No gas giant'),
+    surfaceWater:
+      access ??
+      (system.openWater === true
+        ? 'Available'
+        : system.openWater === false
+          ? 'No accessible open water'
+          : system.facts?.hydrographics === 0
+            ? 'No surface water indicated'
+            : 'Accessible open water unknown; referee confirmation required'),
+  };
 }
 
 export const classicTraveller1981 = createClassicTraveller1981Rules(
