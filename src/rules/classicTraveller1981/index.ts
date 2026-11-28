@@ -1,5 +1,10 @@
 import type { SubsectorHex } from '../../engine/subsector';
 import type { FuelSource, TravelRules } from '../types';
+import {
+  consumeFuel,
+  type FuelGrade,
+  type ConsumptionPolicy,
+} from './fuelGrade';
 import { withRefereeOverrides, type WorldFacts } from '../worldFacts';
 
 /** Routing particulars only; this does not validate a complete CT ship design. */
@@ -9,6 +14,8 @@ export interface ShipSpecifications {
   readonly jumpFuelCapacityTons: number;
   readonly hasFuelScoops: boolean;
   readonly streamlined: boolean;
+  /** Referee assertion; streamlining does not imply tolerance. */
+  readonly unrefinedFuelTolerant?: boolean;
   /** Optional operational planning; tankage is the shared physical capacity. */
   readonly powerPlan?: {
     readonly plantRating: number;
@@ -18,6 +25,10 @@ export interface ShipSpecifications {
 }
 export interface ShipOperatingState {
   readonly initialFuelTons: number;
+  readonly initialFuelGrade?: FuelGrade;
+  readonly consumptionPolicy?: ConsumptionPolicy;
+  readonly fuelGradeConstraint?: 'any' | 'refined-only';
+  readonly mixingPolicy?: 'allow' | 'forbid';
 }
 export const SHIP: ShipSpecifications = Object.freeze({
   displacementTons: 200,
@@ -69,6 +80,21 @@ export function validateShip(
     throw new RangeError(
       'Jump-fuel capacity must be whole tons from 1 to displacement',
     );
+  if (
+    (ship.unrefinedFuelTolerant !== undefined &&
+      typeof ship.unrefinedFuelTolerant !== 'boolean') ||
+    (state.initialFuelGrade !== undefined &&
+      !['refined', 'unrefined', 'unknown'].includes(state.initialFuelGrade)) ||
+    (state.consumptionPolicy !== undefined &&
+      !['refined-first', 'unrefined-first', 'unknown-first'].includes(
+        state.consumptionPolicy,
+      )) ||
+    (state.fuelGradeConstraint !== undefined &&
+      !['any', 'refined-only'].includes(state.fuelGradeConstraint)) ||
+    (state.mixingPolicy !== undefined &&
+      !['allow', 'forbid'].includes(state.mixingPolicy))
+  )
+    throw new TypeError('Invalid fuel grade policy');
   const plan = ship.powerPlan;
   if (
     plan &&
@@ -112,7 +138,59 @@ export function createClassicTraveller1981Rules(
     streamlined,
   } = ship;
   const { initialFuelTons } = state;
+  const {
+    initialFuelGrade = 'unknown',
+    consumptionPolicy = 'unrefined-first',
+    fuelGradeConstraint = 'any',
+    mixingPolicy = 'allow',
+  } = state;
+  const scale = ship.powerPlan ? 2 : 1;
+  const grades: FuelGrade[] = ['refined', 'unrefined', 'unknown'];
+  const initial = grades.map((grade) =>
+    grade === initialFuelGrade ? initialFuelTons * scale : 0,
+  );
   return Object.freeze({
+    fuelState: {
+      affectsRouting:
+        fuelGradeConstraint === 'refined-only' || mixingPolicy === 'forbid',
+      initial,
+      add(fuel: readonly number[], source: FuelSource, amount: number) {
+        const index = grades.indexOf(source.grade as FuelGrade);
+        if (
+          index < 0 ||
+          (fuelGradeConstraint === 'refined-only' &&
+            source.grade !== 'refined') ||
+          (mixingPolicy === 'forbid' &&
+            fuel.some((value, i) => i !== index && value > 0))
+        )
+          return null;
+        const next = [...fuel];
+        next[index] = next[index]! + amount;
+        return next;
+      },
+      consume(fuel: readonly number[], amount: number) {
+        if (fuelGradeConstraint === 'refined-only' && fuel[0]! < amount)
+          return null;
+        const inventory = {
+          refined: fuel[0]!,
+          unrefined: fuel[1]!,
+          unknown: fuel[2]!,
+        };
+        const result = consumeFuel(
+          inventory,
+          amount,
+          fuelGradeConstraint === 'refined-only'
+            ? 'refined-first'
+            : consumptionPolicy,
+        );
+        return grades.map((grade) => result[grade]);
+      },
+      describe(fuel: readonly number[], units: number) {
+        return Object.fromEntries(
+          grades.map((grade, i) => [grade, fuel[i]! / units]),
+        );
+      },
+    },
     maxJumpDistance: jumpRating,
     jumpFuelCapacityTons: ship.powerPlan?.tankageTons ?? jumpFuelCapacityTons,
     initialFuelTons,

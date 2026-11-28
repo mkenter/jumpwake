@@ -99,6 +99,34 @@ describe('vessel persistence', () => {
       vessel,
     );
   });
+  it('round-trips grade policies and rejects invalid saved grades without assuming a legacy grade', () => {
+    const graded = {
+      ...vessel,
+      ship: { ...vessel.ship, unrefinedFuelTolerant: true },
+      state: {
+        initialFuelTons: 13,
+        initialFuelGrade: 'refined',
+        fuelGradeConstraint: 'refined-only',
+        consumptionPolicy: 'unknown-first',
+        mixingPolicy: 'forbid',
+      },
+    } as const;
+    expect(saveVessel(graded)).toBe(true);
+    expect(restoreVessel()).toEqual(graded);
+    expect(
+      decodeVessel(
+        JSON.stringify({
+          version: 2,
+          ...graded,
+          state: { ...graded.state, initialFuelGrade: 'purified' },
+        }),
+      ),
+    ).toEqual(DEFAULT_VESSEL);
+    expect(
+      decodeVessel(JSON.stringify({ version: 1, ...vessel })).state
+        .initialFuelGrade,
+    ).toBeUndefined();
+  });
   it('works without browser storage access', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked');

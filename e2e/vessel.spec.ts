@@ -256,3 +256,31 @@ test('operational vessel uses shared fuel for jump and plant and survives reload
     page.getByRole('group', { name: 'Active vessel' }),
   ).toContainText('Plant-1');
 });
+
+test('fuel grade policies persist and appear in the voyage', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Edit particulars' }).click();
+  await page.getByLabel('Starting fuel grade').selectOption('refined');
+  await page
+    .getByLabel('Referee consumption order')
+    .selectOption('refined-first');
+  await page
+    .getByLabel('Drive equipped for unrefined fuel (referee assertion)')
+    .check();
+  await page.getByRole('button', { name: 'Apply particulars' }).click();
+  await page.getByLabel('Origin').selectOption('aster');
+  await page.getByLabel('Destination').selectOption('cinder');
+  const manifest = page.getByRole('region', { name: 'Passage manifest' });
+  await expect(manifest).toContainText('Arrival grade: 60 t refined');
+  await page.reload();
+  await page.getByRole('button', { name: 'Edit particulars' }).click();
+  await expect(page.getByLabel('Starting fuel grade')).toHaveValue('refined');
+  await expect(page.getByLabel('Referee consumption order')).toHaveValue(
+    'refined-first',
+  );
+  await expect(
+    page.getByLabel('Drive equipped for unrefined fuel (referee assertion)'),
+  ).toBeChecked();
+});

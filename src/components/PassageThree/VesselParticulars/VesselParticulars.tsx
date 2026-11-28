@@ -10,6 +10,7 @@ import {
 import {
   createClassicTraveller1981Rules,
   validateShip,
+  type ShipOperatingState,
 } from '../../../rules/classicTraveller1981';
 import { createRouter } from '../../../engine';
 import { DEFAULT_VESSEL, type Vessel } from '../vessel';
@@ -133,6 +134,21 @@ export function VesselParticulars({
   >({});
   const [weeksPerJump, setWeeksPerJump] = useState(
     vessel.ship.powerPlan?.weeksPerJump ?? 1,
+  );
+  const [grade, setGrade] = useState<
+    NonNullable<ShipOperatingState['initialFuelGrade']>
+  >(vessel.state.initialFuelGrade ?? 'unknown');
+  const [consumption, setConsumption] = useState<
+    NonNullable<ShipOperatingState['consumptionPolicy']>
+  >(vessel.state.consumptionPolicy ?? 'unrefined-first');
+  const [constraint, setConstraint] = useState<
+    NonNullable<ShipOperatingState['fuelGradeConstraint']>
+  >(vessel.state.fuelGradeConstraint ?? 'any');
+  const [mixing, setMixing] = useState<
+    NonNullable<ShipOperatingState['mixingPolicy']>
+  >(vessel.state.mixingPolicy ?? 'allow');
+  const [tolerant, setTolerant] = useState(
+    vessel.ship.unrefinedFuelTolerant ?? false,
   );
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => draftFrom(vessel));
@@ -265,6 +281,19 @@ export function VesselParticulars({
       };
       result.vessel.design = assessedDesign;
     }
+    result.vessel.ship = {
+      ...result.vessel.ship,
+      ...(tolerant ? { unrefinedFuelTolerant: true } : {}),
+    };
+    result.vessel.state = {
+      ...result.vessel.state,
+      ...(grade === 'unknown' ? {} : { initialFuelGrade: grade }),
+      ...(consumption === 'unrefined-first'
+        ? {}
+        : { consumptionPolicy: consumption }),
+      ...(constraint === 'any' ? {} : { fuelGradeConstraint: constraint }),
+      ...(mixing === 'allow' ? {} : { mixingPolicy: mixing }),
+    };
     validateShip(result.vessel.ship, result.vessel.state);
     onApply(result.vessel);
     close();
@@ -352,6 +381,12 @@ export function VesselParticulars({
             </span>
           )}
           <span>
+            Starting fuel: {state.initialFuelGrade ?? 'unknown'} ·{' '}
+            {ship.unrefinedFuelTolerant
+              ? 'unrefined-capable drive'
+              : 'unrefined tolerance not established'}
+          </span>
+          <span>
             {ship.hasFuelScoops ? 'Scoops' : 'No scoops'} ·{' '}
             {ship.streamlined ? 'Streamlined' : 'Unstreamlined'}
           </span>
@@ -365,6 +400,13 @@ export function VesselParticulars({
             if (open) close();
             else {
               setDraft(draftFrom(vessel));
+              setGrade(vessel.state.initialFuelGrade ?? 'unknown');
+              setConsumption(
+                vessel.state.consumptionPolicy ?? 'unrefined-first',
+              );
+              setConstraint(vessel.state.fuelGradeConstraint ?? 'any');
+              setMixing(vessel.state.mixingPolicy ?? 'allow');
+              setTolerant(vessel.ship.unrefinedFuelTolerant ?? false);
               setOperational(Boolean(vessel.design));
               setWeeksPerJump(vessel.ship.powerPlan?.weeksPerJump ?? 1);
               setDesign(vessel.design ?? {});
@@ -680,6 +722,73 @@ export function VesselParticulars({
                   1,
                   'Fuel available at departure. May be less than capacity.',
                 )}
+                <div className={styles.field}>
+                  <label htmlFor="initial-grade">Starting fuel grade</label>
+                  <select
+                    id="initial-grade"
+                    value={grade}
+                    onChange={(event) =>
+                      setGrade(event.target.value as typeof grade)
+                    }
+                  >
+                    <option value="unknown">Unknown</option>
+                    <option value="refined">Refined</option>
+                    <option value="unrefined">Unrefined</option>
+                  </select>
+                  <label htmlFor="grade-constraint">
+                    Fuel permitted for consumption
+                  </label>
+                  <select
+                    id="grade-constraint"
+                    value={constraint}
+                    onChange={(event) =>
+                      setConstraint(event.target.value as typeof constraint)
+                    }
+                  >
+                    <option value="any">Any grade</option>
+                    <option value="refined-only">Known refined only</option>
+                  </select>
+                  <label htmlFor="mix-policy">Referee mixing policy</label>
+                  <select
+                    id="mix-policy"
+                    value={mixing}
+                    onChange={(event) =>
+                      setMixing(event.target.value as typeof mixing)
+                    }
+                  >
+                    <option value="allow">Allow mixed loads</option>
+                    <option value="forbid">Forbid mixing grades</option>
+                  </select>
+                  <label htmlFor="consume-policy">
+                    Referee consumption order
+                  </label>
+                  <select
+                    id="consume-policy"
+                    value={consumption}
+                    onChange={(event) =>
+                      setConsumption(event.target.value as typeof consumption)
+                    }
+                  >
+                    <option value="unrefined-first">Unrefined first</option>
+                    <option value="refined-first">Refined first</option>
+                    <option value="unknown-first">Unknown first</option>
+                  </select>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={tolerant}
+                      onChange={(event) => setTolerant(event.target.checked)}
+                    />{' '}
+                    Drive equipped for unrefined fuel (referee assertion)
+                  </label>
+                  <p className={styles.hint}>
+                    Mixing and consumption order are referee policies, not
+                    specified CT81 rules. No purging or purification is assumed.
+                    Known refined only applies to both jump and plant fuel.
+                    Unrefined or unknown fuel can present a risk unless the
+                    drive is equipped; risk resolution is not modelled.
+                  </p>
+                </div>
                 {stateSpaceError && (
                   <p className={styles.error}>
                     This combination exceeds the planner’s fuel-state limit.
@@ -720,6 +829,11 @@ export function VesselParticulars({
                   type="button"
                   onClick={() => {
                     setDraft(draftFrom(DEFAULT_VESSEL));
+                    setGrade('unknown');
+                    setConsumption('unrefined-first');
+                    setConstraint('any');
+                    setMixing('allow');
+                    setTolerant(false);
                     setOperational(false);
                     setWeeksPerJump(1);
                     setDesign({});

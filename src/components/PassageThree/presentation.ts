@@ -88,23 +88,50 @@ export function routeStops(
     })),
   ];
 }
+export function describeFuelState(state?: Readonly<Record<string, number>>) {
+  if (!state) return 'grade unknown';
+  const parts = ['refined', 'unrefined', 'unknown']
+    .filter((grade) => (state[grade] ?? 0) > 0)
+    .map((grade) => `${state[grade]} t ${grade}`);
+  return parts.length ? parts.join(', ') : 'empty';
+}
+export function fuelRiskInput(event: Jump) {
+  if (!event.fuelStateBefore || !event.fuelStateAfterJump)
+    return { unrefined: 0, unknown: 0 };
+  return {
+    unrefined:
+      (event.fuelStateBefore.unrefined ?? 0) -
+      (event.fuelStateAfterJump.unrefined ?? 0),
+    unknown:
+      (event.fuelStateBefore.unknown ?? 0) -
+      (event.fuelStateAfterJump.unknown ?? 0),
+  };
+}
 export type VoyageVisit = {
   world: string;
   arrival: number;
   departure: number;
   transactions: FuelTransaction[];
+  arrivalGrade?: Readonly<Record<string, number>>;
+  departureGrade?: Readonly<Record<string, number>>;
 };
 
 export function presentVoyage(
   passage: Extract<RouteResult, { status: 'reachable' }>,
   initialFuel: number,
+  initialGrade: 'refined' | 'unrefined' | 'unknown' = 'unknown',
 ) {
+  const initialState = passage.events[0]?.fuelStateBefore ?? {
+    [initialGrade]: initialFuel,
+  };
   const visits: VoyageVisit[] = [
     {
       world: passage.originId,
       arrival: initialFuel,
       departure: initialFuel,
       transactions: [],
+      arrivalGrade: initialState,
+      departureGrade: initialState,
     },
   ];
   const legs: Jump[] = [];
@@ -117,10 +144,12 @@ export function presentVoyage(
     if (event.kind === 'refuel') {
       visit.transactions.push(event);
       visit.departure = event.fuelAfterTons;
+      if (event.fuelStateAfter) visit.departureGrade = event.fuelStateAfter;
       if (event.source === 'gas-giant') scooped += event.tons;
       else purchased += event.tons;
     } else {
       visit.departure = event.fuelBeforeTons;
+      if (event.fuelStateBefore) visit.departureGrade = event.fuelStateBefore;
       consumed += event.fuelConsumedTons;
       operatingConsumed += event.operatingFuelConsumedTons ?? 0;
       legs.push(event);
@@ -129,6 +158,12 @@ export function presentVoyage(
         arrival: event.fuelAfterTons,
         departure: event.fuelAfterTons,
         transactions: [],
+        ...(event.fuelStateAfter
+          ? {
+              arrivalGrade: event.fuelStateAfter,
+              departureGrade: event.fuelStateAfter,
+            }
+          : {}),
       });
     }
   }
@@ -189,7 +224,11 @@ export function passageMarkdown({
     value.replace(/[\\`*_{}[\]<>#+.!|~-]/g, '\\$&').replace(/[\r\n]+/g, ' ');
   const origin = worldById(passage.originId);
   const destination = worldById(passage.destinationId);
-  const voyage = presentVoyage(passage, state.initialFuelTons);
+  const voyage = presentVoyage(
+    passage,
+    state.initialFuelTons,
+    state.initialFuelGrade,
+  );
   return [
     `# Passage: ${escape(origin.name)} to ${escape(destination.name)}`,
     '',
@@ -209,7 +248,7 @@ export function passageMarkdown({
     '',
     '## Voyage',
     ...voyage.visits.flatMap((visit, i) => [
-      `${i + 1}. **${escape(worldById(visit.world).name)}** — arrival ${visit.arrival} t; departure ${visit.departure} t`,
+      `${i + 1}. **${escape(worldById(visit.world).name)}** — arrival ${visit.arrival} t; departure ${visit.departure} t (${escape(describeFuelState(visit.departureGrade))})`,
       ...visit.transactions.map(
         (event) =>
           `   - ${escape(transactionText(event))}; fuel ${event.fuelBeforeTons} → ${event.fuelAfterTons} t`,

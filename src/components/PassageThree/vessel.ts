@@ -55,6 +55,9 @@ export function parseVessel(
         jumpFuelCapacityTons: ship.jumpFuelCapacityTons,
         hasFuelScoops: ship.hasFuelScoops,
         streamlined: ship.streamlined,
+        ...(ship.unrefinedFuelTolerant === undefined
+          ? {}
+          : { unrefinedFuelTolerant: ship.unrefinedFuelTolerant as boolean }),
         ...(isRecord(ship.powerPlan)
           ? {
               powerPlan: {
@@ -65,7 +68,37 @@ export function parseVessel(
             }
           : {}),
       },
-      state: { initialFuelTons: state.initialFuelTons },
+      state: {
+        initialFuelTons: state.initialFuelTons,
+        ...(state.initialFuelGrade === undefined
+          ? {}
+          : {
+              initialFuelGrade: state.initialFuelGrade as NonNullable<
+                ShipOperatingState['initialFuelGrade']
+              >,
+            }),
+        ...(state.consumptionPolicy === undefined
+          ? {}
+          : {
+              consumptionPolicy: state.consumptionPolicy as NonNullable<
+                ShipOperatingState['consumptionPolicy']
+              >,
+            }),
+        ...(state.fuelGradeConstraint === undefined
+          ? {}
+          : {
+              fuelGradeConstraint: state.fuelGradeConstraint as NonNullable<
+                ShipOperatingState['fuelGradeConstraint']
+              >,
+            }),
+        ...(state.mixingPolicy === undefined
+          ? {}
+          : {
+              mixingPolicy: state.mixingPolicy as NonNullable<
+                ShipOperatingState['mixingPolicy']
+              >,
+            }),
+      },
     };
     validateShip(vessel.ship, vessel.state);
     createRouter(
