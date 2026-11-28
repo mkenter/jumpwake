@@ -25,7 +25,11 @@ export function describeFuel(sources: readonly FuelSource[]) {
       .map((source) =>
         source.source === 'gas-giant'
           ? 'Gas giant · free scooping (unrefined)'
-          : `${source.grade === 'refined' ? 'Refined' : 'Unrefined'} · Cr${source.creditsPerTon}/t`,
+          : source.source === 'scout-base'
+            ? 'Scout base · free fuel (grade unknown)'
+            : source.source === 'surface-water'
+              ? 'Surface water · free scooping (unrefined)'
+              : `${source.grade === 'refined' ? 'Refined' : 'Unrefined'} · Cr${source.creditsPerTon}/t`,
       )
       .join('; ') || 'No local fuel'
   );
@@ -82,7 +86,7 @@ export function routeStops(
       action:
         event.kind === 'jump'
           ? `Jump from ${worldById(event.fromId).name}${index === result.events.length - 1 ? ' · Arrive at destination' : ''}`
-          : `${event.source === 'gas-giant' ? 'Scoop' : 'Buy'} ${event.tons} t ${event.grade} fuel${event.source === 'starport' ? ` at Cr${event.creditsPerTon}/t` : ''}`,
+          : `${event.source === 'gas-giant' || event.source === 'surface-water' ? 'Scoop' : event.source === 'scout-base' ? 'Receive' : 'Buy'} ${event.tons} t ${event.grade} fuel${event.source === 'starport' ? ` at Cr${event.creditsPerTon}/t` : ''}`,
       cost: event.kind === 'refuel' ? event.costCredits : 0,
       fuel: `${event.fuelBeforeTons} → ${event.fuelAfterTons} t`,
     })),
@@ -138,15 +142,18 @@ export function presentVoyage(
   let consumed = 0,
     operatingConsumed = 0,
     purchased = 0,
-    scooped = 0;
+    scooped = 0,
+    scoutFuel = 0;
   for (const event of passage.events) {
     const visit = visits[visits.length - 1]!;
     if (event.kind === 'refuel') {
       visit.transactions.push(event);
       visit.departure = event.fuelAfterTons;
       if (event.fuelStateAfter) visit.departureGrade = event.fuelStateAfter;
-      if (event.source === 'gas-giant') scooped += event.tons;
-      else purchased += event.tons;
+      if (event.source === 'gas-giant' || event.source === 'surface-water')
+        scooped += event.tons;
+      else if (event.source === 'starport') purchased += event.tons;
+      else if (event.source === 'scout-base') scoutFuel += event.tons;
     } else {
       visit.departure = event.fuelBeforeTons;
       if (event.fuelStateBefore) visit.departureGrade = event.fuelStateBefore;
@@ -174,14 +181,17 @@ export function presentVoyage(
     operatingConsumed,
     purchased,
     scooped,
+    scoutFuel,
     remaining: passage.fuelRemainingTons,
   };
 }
 
 export function transactionText(event: FuelTransaction) {
-  return event.source === 'gas-giant'
-    ? `Scoop ${event.tons} t ${event.grade} fuel from gas giant · free`
-    : `Buy ${event.tons} t ${event.grade} fuel from ${event.source} at Cr${event.creditsPerTon}/t · ${credits(event.costCredits)}`;
+  return event.source === 'scout-base'
+    ? `Receive ${event.tons} t fuel from scout base · free · grade unknown`
+    : event.source !== 'starport'
+      ? `Scoop ${event.tons} t ${event.grade} fuel from ${event.source === 'surface-water' ? 'surface water' : 'gas giant'} · free${event.timing === 'expedited' ? ' · expedited (referee policy)' : event.timing === 'typical-week' ? ' · about a week (referee policy)' : ''}`
+      : `Buy ${event.tons} t ${event.grade} fuel from ${event.source} at Cr${event.creditsPerTon}/t · ${credits(event.costCredits)}`;
 }
 // Presentation-only projection shared by hexes, routes and interaction targets.
 // Engine addresses and distances are unaffected; glyphs are not stretched.
@@ -244,7 +254,7 @@ export function passageMarkdown({
     `- Purchased fuel: ${credits(passage.totalCostCredits)}`,
     '',
     `- Arrival fuel: ${voyage.remaining} t`,
-    `- Fuel: start ${state.initialFuelTons} t; jump consumed ${voyage.consumed} t; power plant consumed ${voyage.operatingConsumed} t; purchased ${voyage.purchased} t; scooped ${voyage.scooped} t; remaining ${voyage.remaining} t`,
+    `- Fuel: start ${state.initialFuelTons} t; jump consumed ${voyage.consumed} t; power plant consumed ${voyage.operatingConsumed} t; purchased ${voyage.purchased} t; scooped ${voyage.scooped} t; scout fuel ${voyage.scoutFuel} t; remaining ${voyage.remaining} t`,
     '',
     '## Voyage',
     ...voyage.visits.flatMap((visit, i) => [

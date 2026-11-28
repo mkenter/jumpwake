@@ -8,12 +8,12 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 
-function setup() {
+function setup(vessel = DEFAULT_VESSEL) {
   const onApply = vi.fn();
   const user = userEvent.setup();
   render(
     <VesselParticulars
-      vessel={DEFAULT_VESSEL}
+      vessel={vessel}
       onApply={onApply}
       saveUnavailable={false}
     />,
@@ -26,6 +26,44 @@ function setup() {
 }
 
 describe('VesselParticulars', () => {
+  it.each([false, true])(
+    'discards canceled scout eligibility changes when active eligibility is %s',
+    async (eligible) => {
+      const vessel = {
+        ...DEFAULT_VESSEL,
+        state: { ...DEFAULT_VESSEL.state, scoutServiceLoan: eligible },
+      };
+      const { user, edit, onApply } = setup(vessel);
+      await user.click(edit);
+      const scout = screen.getByRole('checkbox', {
+        name: 'Scout-service loan ship (referee assertion)',
+      });
+      expect(scout).toHaveProperty('checked', eligible);
+      await user.click(scout);
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      await user.click(edit);
+      expect(
+        screen.getByRole('checkbox', {
+          name: 'Scout-service loan ship (referee assertion)',
+        }),
+      ).toHaveProperty('checked', eligible);
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: 'Jump rating' }),
+        '2',
+      );
+      await user.click(
+        screen.getByRole('button', { name: 'Apply particulars' }),
+      );
+      expect(onApply).toHaveBeenCalledWith(
+        expect.objectContaining({
+          state: {
+            initialFuelTons: 60,
+            ...(eligible ? { scoutServiceLoan: true } : {}),
+          },
+        }),
+      );
+    },
+  );
   it('shows the active ship and opens a keyboard-accessible draft', async () => {
     const { user, edit, onApply } = setup();
     expect(screen.getByLabelText('Active vessel')).toHaveTextContent(

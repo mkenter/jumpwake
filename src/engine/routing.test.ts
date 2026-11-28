@@ -908,9 +908,12 @@ it('preserves all 225 complete default Ember Reach results from main at 590c6c6'
     'SHA-256',
     new TextEncoder().encode(
       JSON.stringify(routes, (key, value) =>
-        ['fuelStateBefore', 'fuelStateAfter', 'fuelStateAfterJump'].includes(
-          key,
-        )
+        [
+          'fuelStateBefore',
+          'fuelStateAfter',
+          'fuelStateAfterJump',
+          'timing',
+        ].includes(key)
           ? undefined
           : value,
       ),

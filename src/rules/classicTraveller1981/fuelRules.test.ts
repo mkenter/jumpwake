@@ -6,6 +6,7 @@ import {
   INITIAL_STATE,
   SHIP,
   createClassicTraveller1981Rules,
+  wildernessAvailability,
 } from './index';
 import type { Starport, ShipSpecifications } from './index';
 
@@ -37,6 +38,7 @@ it.each(['A', 'B', 'C', 'D', 'E', 'X'] as Starport[])(
       source: 'gas-giant',
       grade: 'unrefined',
       creditsPerTon: 0,
+      timing: 'typical-week',
     });
   },
 );
@@ -131,4 +133,46 @@ it('allows a referee to disable assumed A/B unrefined sales per port', () => {
       classicTraveller1981.validateSystem?.({ ...system, starport: 'C' }),
     ).toThrow();
   }
+});
+
+it('requires confirmed accessible water and direct access equipment', () => {
+  const world = {
+    id: 'w',
+    name: 'Water',
+    hex: { column: 1, row: 1 },
+    starport: 'X',
+    gasGiant: null,
+  } as const;
+  for (const streamlined of [true, false])
+    for (const hasFuelScoops of [true, false]) {
+      const ship = { ...SHIP, streamlined, hasFuelScoops };
+      const rules = createClassicTraveller1981Rules(ship, {
+        initialFuelTons: 0,
+        wildernessTiming: 'expedited',
+      });
+      expect(rules.fuelSources({ ...world, openWater: true })).toEqual(
+        streamlined && hasFuelScoops
+          ? [
+              {
+                source: 'surface-water',
+                grade: 'unrefined',
+                creditsPerTon: 0,
+                timing: 'expedited',
+              },
+            ]
+          : [],
+      );
+      expect(rules.fuelSources(world)).toEqual([]);
+      expect(rules.fuelSources({ ...world, openWater: false })).toEqual([]);
+    }
+  expect(wildernessAvailability(world, SHIP).surfaceWater).toMatch(/unknown/i);
+  expect(
+    wildernessAvailability({ ...world, openWater: false }, SHIP).surfaceWater,
+  ).toMatch(/no accessible/i);
+  expect(() =>
+    createClassicTraveller1981Rules(SHIP, INITIAL_STATE).validateSystem({
+      ...world,
+      openWater: 'yes',
+    } as never),
+  ).toThrow();
 });

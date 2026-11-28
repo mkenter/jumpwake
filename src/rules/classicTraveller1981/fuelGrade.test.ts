@@ -218,3 +218,74 @@ it('tracks mixed purchases and separates jump from plant consumption in a shared
     fuelStateAfter: { refined: 0, unrefined: 0 },
   });
 });
+
+it('routes through confirmed water and preserves unrefined grade across a mixed journey', () => {
+  const systems = [
+    world('a', 1, 'A'),
+    { ...world('b', 2, 'X'), openWater: true },
+    world('c', 3, 'X'),
+    world('d', 4, 'X'),
+  ];
+  const rules = createClassicTraveller1981Rules(
+    { ...ship, streamlined: true, hasFuelScoops: true },
+    { initialFuelTons: 0, initialFuelGrade: 'refined' },
+  );
+  const result = createRouter(systems, rules).findRoute('a', 'd');
+  expect(result.status).toBe('reachable');
+  if (result.status !== 'reachable') throw new Error('Expected route');
+  expect(result.events.filter((e) => e.kind === 'refuel')).toMatchObject([
+    { source: 'starport', grade: 'unrefined', tons: 10 },
+    { source: 'surface-water', grade: 'unrefined', tons: 20 },
+  ]);
+  expect(result.fuelRemainingTons).toBe(0);
+  expect(
+    createRouter(
+      systems.map((s) => ({ ...s, openWater: false })),
+      rules,
+    ).findRoute('a', 'd').status,
+  ).toBe('unreachable');
+});
+
+it('limits free scout base fuel to eligible loan ships and keeps its grade unknown', () => {
+  const base = {
+    ...world('base', 1, 'X'),
+    facts: {
+      size: null,
+      atmosphere: null,
+      hydrographics: null,
+      population: null,
+      populationMultiplier: null,
+      government: null,
+      law: null,
+      techLevel: null,
+      gasGiants: null,
+      belts: null,
+      bases: ['S'],
+      travelZone: null,
+    },
+  } as const;
+  const ordinary = createClassicTraveller1981Rules(ship, {
+    initialFuelTons: 0,
+  });
+  const loan = createClassicTraveller1981Rules(ship, {
+    initialFuelTons: 0,
+    scoutServiceLoan: true,
+  });
+  expect(ordinary.fuelSources(base)).toEqual([]);
+  expect(loan.fuelSources(base)).toEqual([
+    { source: 'scout-base', grade: 'unknown', creditsPerTon: 0 },
+  ]);
+  expect(
+    loan.fuelSources({ ...base, facts: { ...base.facts, bases: null } }),
+  ).toEqual([]);
+  const result = createRouter([base, world('end', 2, 'X')], loan).findRoute(
+    'base',
+    'end',
+  );
+  expect(result.status).toBe('reachable');
+  if (result.status === 'reachable')
+    expect(result.events[0]).toMatchObject({
+      grade: 'unknown',
+      fuelStateAfter: { unknown: 10 },
+    });
+});

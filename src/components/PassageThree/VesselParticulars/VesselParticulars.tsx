@@ -147,6 +147,12 @@ export function VesselParticulars({
   const [mixing, setMixing] = useState<
     NonNullable<ShipOperatingState['mixingPolicy']>
   >(vessel.state.mixingPolicy ?? 'allow');
+  const [wildernessTiming, setWildernessTiming] = useState<
+    NonNullable<ShipOperatingState['wildernessTiming']>
+  >(vessel.state.wildernessTiming ?? 'typical-week');
+  const [scoutServiceLoan, setScoutServiceLoan] = useState(
+    vessel.state.scoutServiceLoan ?? false,
+  );
   const [tolerant, setTolerant] = useState(
     vessel.ship.unrefinedFuelTolerant ?? false,
   );
@@ -293,6 +299,8 @@ export function VesselParticulars({
         : { consumptionPolicy: consumption }),
       ...(constraint === 'any' ? {} : { fuelGradeConstraint: constraint }),
       ...(mixing === 'allow' ? {} : { mixingPolicy: mixing }),
+      ...(wildernessTiming === 'typical-week' ? {} : { wildernessTiming }),
+      ...(scoutServiceLoan ? { scoutServiceLoan } : {}),
     };
     validateShip(result.vessel.ship, result.vessel.state);
     onApply(result.vessel);
@@ -406,6 +414,10 @@ export function VesselParticulars({
               );
               setConstraint(vessel.state.fuelGradeConstraint ?? 'any');
               setMixing(vessel.state.mixingPolicy ?? 'allow');
+              setWildernessTiming(
+                vessel.state.wildernessTiming ?? 'typical-week',
+              );
+              setScoutServiceLoan(vessel.state.scoutServiceLoan ?? false);
               setTolerant(vessel.ship.unrefinedFuelTolerant ?? false);
               setOperational(Boolean(vessel.design));
               setWeeksPerJump(vessel.ship.powerPlan?.weeksPerJump ?? 1);
@@ -748,6 +760,37 @@ export function VesselParticulars({
                     <option value="any">Any grade</option>
                     <option value="refined-only">Known refined only</option>
                   </select>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={scoutServiceLoan}
+                      onChange={(event) =>
+                        setScoutServiceLoan(event.target.checked)
+                      }
+                    />{' '}
+                    Scout-service loan ship (referee assertion)
+                  </label>
+                  <label htmlFor="wilderness-timing">
+                    Referee wilderness refueling timing
+                  </label>
+                  <select
+                    id="wilderness-timing"
+                    value={wildernessTiming}
+                    onChange={(event) =>
+                      setWildernessTiming(
+                        event.target.value as typeof wildernessTiming,
+                      )
+                    }
+                  >
+                    <option value="typical-week">About a week</option>
+                    <option value="expedited">
+                      Expedited refuel and rejump
+                    </option>
+                  </select>
+                  <p className={styles.hint}>
+                    Timing is informational and does not change route search or
+                    plant fuel.
+                  </p>
                   <label htmlFor="mix-policy">Referee mixing policy</label>
                   <select
                     id="mix-policy"
@@ -833,6 +876,8 @@ export function VesselParticulars({
                     setConsumption('unrefined-first');
                     setConstraint('any');
                     setMixing('allow');
+                    setWildernessTiming('typical-week');
+                    setScoutServiceLoan(false);
                     setTolerant(false);
                     setOperational(false);
                     setWeeksPerJump(1);
