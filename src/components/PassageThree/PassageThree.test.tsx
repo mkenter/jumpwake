@@ -55,6 +55,32 @@ async function passage() {
 }
 
 describe('applied vessel and passage integration', () => {
+  it('shows shared tank capacity and modeled zero plant consumption', async () => {
+    localStorage.setItem(
+      VESSEL_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        ship: {
+          ...DEFAULT_VESSEL.ship,
+          powerPlan: { plantRating: 1, tankageTons: 80, weeksPerJump: 0 },
+        },
+        state: { initialFuelTons: 60 },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<PassageThree />);
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Origin' }),
+      'aster',
+    );
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Destination' }),
+      'drift',
+    );
+    const manifest = screen.getByRole('region', { name: 'Passage manifest' });
+    expect(manifest).toHaveTextContent('plant consumed 0 t');
+    expect(manifest).toHaveTextContent('of 80 t capacity');
+  });
   it('does not attribute a prohibited passage to fuel in either routing mode', async () => {
     const parsed = parseSubsectors(
       'Hex\tName\tUWP\tPBG\n0101\tAlpha\tA000000-0\t000\n0102\tBeta\tA000000-0\t000',

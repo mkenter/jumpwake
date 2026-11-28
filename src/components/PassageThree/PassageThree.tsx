@@ -208,7 +208,12 @@ export function PassageThree({
     [stops],
   );
   const voyage = passage
-    ? presentVoyage(passage, state.initialFuelTons, state.initialFuelGrade)
+    ? presentVoyage(
+        passage,
+        state.initialFuelTons,
+        state.initialFuelGrade,
+        ship.powerPlan?.weeksPerJump === 0,
+      )
     : null;
   const cost = voyage?.purchasedCost ?? 0;
   const distance = passage?.totalDistance ?? 0;
@@ -907,9 +912,10 @@ export function PassageThree({
                   )}{' '}
                   · purchased {voyage.purchased} t · scooped {voyage.scooped} t
                   · scout fuel {voyage.scoutFuel} t · remaining{' '}
-                  {voyage.remaining} t of {ship.jumpFuelCapacityTons} t capacity
-                  ({describeFuelState(voyage.remainingGrade)}). Initial fuel is
-                  a sunk cost.
+                  {voyage.remaining} t of{' '}
+                  {ship.powerPlan?.tankageTons ?? ship.jumpFuelCapacityTons} t
+                  capacity ({describeFuelState(voyage.remainingGrade)}). Initial
+                  fuel is a sunk cost.
                   {ship.powerPlan && (
                     <>
                       {' '}
