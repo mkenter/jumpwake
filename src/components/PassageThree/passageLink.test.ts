@@ -28,6 +28,22 @@ describe('passage links', () => {
       false,
     );
   });
+  it('preserves fuel-grade policies in shared links', () => {
+    const graded: PassageLink = {
+      ...link,
+      vessel: {
+        ship: { ...link.vessel.ship, unrefinedFuelTolerant: true },
+        state: {
+          initialFuelTons: 60,
+          initialFuelGrade: 'refined',
+          consumptionPolicy: 'unknown-first',
+          mixingPolicy: 'forbid',
+          fuelGradeConstraint: 'refined-only',
+        },
+      },
+    };
+    expect(decodePassage(encodePassage(graded))).toEqual(graded);
+  });
   it('preserves operational particulars in version 3 and rejects malformed overrides', () => {
     const operational: PassageLink = {
       ...link,

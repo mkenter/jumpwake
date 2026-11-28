@@ -80,7 +80,7 @@ describe('fuel-aware routes', () => {
       totalDistance: 5,
       fuelRemainingTons: 0,
     });
-    expect(result.events).toEqual([
+    expect(result.events).toMatchObject([
       {
         kind: 'jump',
         fromId: 'a',
@@ -906,7 +906,15 @@ it('preserves all 225 complete default Ember Reach results from main at 590c6c6'
   // Fingerprint includes every chronological event, transaction and fuel balance.
   const digest = await crypto.subtle.digest(
     'SHA-256',
-    new TextEncoder().encode(JSON.stringify(routes)),
+    new TextEncoder().encode(
+      JSON.stringify(routes, (key, value) =>
+        ['fuelStateBefore', 'fuelStateAfter', 'fuelStateAfterJump'].includes(
+          key,
+        )
+          ? undefined
+          : value,
+      ),
+    ),
   );
   expect(
     Array.from(new Uint8Array(digest), (byte) =>

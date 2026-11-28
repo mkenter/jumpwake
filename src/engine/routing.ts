@@ -1,6 +1,7 @@
 import type { FuelSource, RouteSystem, TravelRules } from '../rules/types';
 import { hexDistance } from './hexDistance';
 import { toAxial } from './subsector';
+import { findStatefulRoute } from './statefulRouting';
 
 // Bound the exact fuel-state search, including fractional units.
 const MAX_FUEL_LEVELS = 256;
@@ -42,6 +43,8 @@ export interface FuelTransaction extends FuelSource {
   readonly costCredits: number;
   readonly fuelBeforeTons: number;
   readonly fuelAfterTons: number;
+  readonly fuelStateBefore?: Readonly<Record<string, number>>;
+  readonly fuelStateAfter?: Readonly<Record<string, number>>;
 }
 export interface Jump {
   readonly kind: 'jump';
@@ -50,8 +53,11 @@ export interface Jump {
   readonly distance: number;
   readonly fuelConsumedTons: number;
   readonly operatingFuelConsumedTons?: number;
+  readonly fuelStateAfterJump?: Readonly<Record<string, number>>;
   readonly fuelBeforeTons: number;
   readonly fuelAfterTons: number;
+  readonly fuelStateBefore?: Readonly<Record<string, number>>;
+  readonly fuelStateAfter?: Readonly<Record<string, number>>;
 }
 export type RouteEvent = FuelTransaction | Jump;
 export type RouteResult =
@@ -239,8 +245,7 @@ export function createRouter<S extends RouteSystem>(
       throw new Error(
         `Fuel prices must be nonnegative whole credits ≤ ${priceLimit}`,
       );
-    // Grades have no simulated risk or separate inventories; higher prices are dominated.
-    return available.sort((a, b) => a.creditsPerTon - b.creditsPerTon)[0];
+    return available.sort((a, b) => a.creditsPerTon - b.creditsPerTon);
   });
 
   return {
@@ -265,6 +270,26 @@ export function createRouter<S extends RouteSystem>(
         if (index === undefined) throw new Error('Unknown system ID');
         return index;
       });
+      if (rules.fuelState?.affectsRouting) {
+        return findStatefulRoute({
+          originId,
+          destinationId,
+          preference,
+          mode,
+          origin,
+          destination,
+          targets,
+          systems,
+          ids,
+          visitable,
+          neighbors,
+          sources,
+          levels,
+          scale,
+          operating,
+          model: rules.fuelState,
+        });
+      }
       if (!visitable[origin])
         return { status: 'unreachable', originId, destinationId, failedLeg: 0 };
       const stateWidth = systems.length * width;
@@ -310,7 +335,38 @@ export function createRouter<S extends RouteSystem>(
             status: 'reachable',
             originId,
             destinationId,
-            events: segments.reverse().flat(),
+            events: (() => {
+              const events = segments.reverse().flat();
+              const model = rules.fuelState;
+              if (!model) return events;
+              let fuel = model.initial;
+              return events.map((event) => {
+                const before = fuel;
+                const after =
+                  event.kind === 'refuel'
+                    ? model.add(before, event, event.tons * scale)
+                    : model.consume(
+                        before,
+                        (event.fuelConsumedTons +
+                          (event.operatingFuelConsumedTons ?? 0)) *
+                          scale,
+                      );
+                if (!after) throw new Error('Fuel-state transition rejected');
+                fuel = after;
+                const afterJump =
+                  event.kind === 'jump'
+                    ? model.consume(before, event.fuelConsumedTons * scale)
+                    : null;
+                return {
+                  ...event,
+                  ...(afterJump
+                    ? { fuelStateAfterJump: model.describe(afterJump, scale) }
+                    : {}),
+                  fuelStateBefore: model.describe(before, scale),
+                  fuelStateAfter: model.describe(after, scale),
+                };
+              });
+            })(),
             totalCostCredits: label.cost,
             jumpCount: label.jumps,
             totalDistance: label.distance,
@@ -318,7 +374,7 @@ export function createRouter<S extends RouteSystem>(
           };
         }
         settled.add(state);
-        const source = sources[current];
+        const source = sources[current]?.[0];
         for (const { target, distance, tons: consumed } of neighbors[
           current
         ]!) {

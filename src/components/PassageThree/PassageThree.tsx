@@ -16,6 +16,8 @@ import {
   passageMarkdown,
   presentVoyage,
   transactionText,
+  describeFuelState,
+  fuelRiskInput,
 } from './presentation';
 import { PassageChart } from './PassageChart';
 import { WorldInspection, type Inspection } from './WorldInspection';
@@ -205,7 +207,9 @@ export function PassageThree({
     () => stops.filter((stop) => stop.kind !== 'refuel'),
     [stops],
   );
-  const voyage = passage ? presentVoyage(passage, state.initialFuelTons) : null;
+  const voyage = passage
+    ? presentVoyage(passage, state.initialFuelTons, state.initialFuelGrade)
+    : null;
   const cost = passage?.totalCostCredits ?? 0;
   const distance = passage?.totalDistance ?? 0;
   const unreachableReason = useMemo(() => {
@@ -791,6 +795,15 @@ export function PassageThree({
                             >
                               Arrival: {visit.arrival} t · Departure:{' '}
                               {visit.departure} t
+                              {visit.arrivalGrade && (
+                                <>
+                                  {' '}
+                                  · Arrival grade:{' '}
+                                  {describeFuelState(visit.arrivalGrade)} ·
+                                  Departure grade:{' '}
+                                  {describeFuelState(visit.departureGrade)}
+                                </>
+                              )}
                             </span>
                             {visit.transactions.map((event, n) => (
                               <span
@@ -805,6 +818,7 @@ export function PassageThree({
                               >
                                 {transactionText(event)} ·{' '}
                                 {event.fuelBeforeTons} → {event.fuelAfterTons} t
+                                · {describeFuelState(event.fuelStateAfter)}
                               </span>
                             ))}
                             {passage.jumpCount === 0 && (
@@ -827,7 +841,20 @@ export function PassageThree({
                                 · {leg.operatingFuelConsumedTons} t plant fuel
                               </>
                             )}{' '}
-                            · remaining {leg.fuelAfterTons} t
+                            · remaining {leg.fuelAfterTons} t ·{' '}
+                            {describeFuelState(leg.fuelStateAfter)}
+                            {(fuelRiskInput(leg).unrefined > 0 ||
+                              fuelRiskInput(leg).unknown > 0) && (
+                              <>
+                                {' '}
+                                · Consumed {fuelRiskInput(leg).unrefined} t
+                                unrefined and {fuelRiskInput(leg).unknown} t
+                                unknown;{' '}
+                                {ship.unrefinedFuelTolerant
+                                  ? 'drive marked unrefined-capable'
+                                  : 'unrefined tolerance not established; risk not resolved'}
+                              </>
+                            )}
                           </p>
                         )}
                       </li>
