@@ -67,6 +67,22 @@ behavioral regressions over stylistic preferences.
   changing interactive components.
 - Follow the security requirements in [SECURITY.md](SECURITY.md).
 
+- Review behavioral changes against the existing implementation and
+  its callers, not just the changed lines. Look for regressions in
+  previously supported configurations and workflows.
+- For routing changes, actively construct counterexamples involving
+  competing routes, equal-cost ties, refueling, fractional quantities,
+  repeated visits, and boundary conditions where applicable. Verify
+  optimality and tie-breaking, not just route feasibility.
+- Review test adequacy independently of CI results. Identify concrete
+  behavioral defects that could exist while all current tests still
+  pass. Report consequential gaps in regression coverage.
+- For accounting and timing changes, verify intermediate state
+  transitions and user-visible values, not just final totals.
+- Do not conclude that a change is correct merely because its
+  implementation appears reasonable. Trace relevant execution paths
+  and attempt to disprove its correctness.
+
 Report concrete findings with severity, affected code, user impact, and an
 actionable correction. Avoid speculative findings, formatting complaints, and
 unrelated refactoring.
