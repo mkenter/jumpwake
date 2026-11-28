@@ -34,6 +34,7 @@ import { ChartArchive } from './ChartArchive';
 import { Masthead } from './Masthead';
 import styles from './PassageThree.module.css';
 import { VesselParticulars } from './VesselParticulars';
+import { VoyageTime } from './VoyageTime';
 import { restoreVessel, saveVessel, type Vessel } from './vessel';
 import { restoreChart, type ImportedChart } from './chartStorage';
 import {
@@ -888,6 +889,13 @@ export function PassageThree({
                     </div>
                   )}
                 </div>
+              )}
+              {voyage && passage && (
+                <VoyageTime
+                  key={`${JSON.stringify(chart)}-${preference}-${voyage.visits.map((visit) => visit.world).join('-')}`}
+                  visits={voyage.visits}
+                  worldName={(id) => worldById(id).name}
+                />
               )}
               {voyage && (
                 <p className={styles.manifestNote}>

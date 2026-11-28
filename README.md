@@ -45,7 +45,9 @@ Operational vessels account for plant and jump consumption from one shared tank.
 
 Fuel grade is tracked as refined, unrefined, or unknown within the shared tank. Existing saved vessels and links start with unknown grade unless specified. The referee can forbid mixed loads, choose an order for consuming grades, or require known refined fuel for both jump and plant consumption; these policies are planning choices, not rules stated in the cited text. There is no automatic purging, dilution, or purification. Book 2 p. 6 distinguishes equipment capable of using unrefined fuel; the editor records this as a referee assertion independently of streamlining. The manifest reports grade quantities and jump-fuel exposure for later risk assessment; it does not resolve malfunctions or misjumps. Consumption is allocated to the jump before the provisional plant allowance. Reference-data gaps remain tracked in DEV-79.
 
-**Current boundaries:** planning is limited to one active subsector. Fuel risk, detailed travel time, full ship construction, and small-craft fuel ferrying are not modeled.
+Voyage time estimates use CT81 Book 2 pp. 4, 10–11 and Book 3 p. 10: nominal jumps take seven days, while actual durations are referee supplied. Explicit rest-to-rest distances and maneuver acceleration determine transit time; world diameter and departure radius assess the recommended 100-diameter limit without preventing risky jumps. Port and refueling times are referee inputs; missing segments stay unknown. The commercial week in system includes transit and services, so it should not be added to those durations. The published approximate five-hour size-8 example differs from the approximately 6.29-hour rest-to-rest calculation over 100 diameters at 1G. Time inputs are local to the current passage and are not saved or shared. They do not change routing or plant fuel; integration is deferred to DEV-67.
+
+**Current boundaries:** planning is limited to one active subsector. Fuel risk, full ship construction, and small-craft fuel ferrying are not modeled.
 
 ## Run locally
 
