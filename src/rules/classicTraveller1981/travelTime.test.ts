@@ -31,24 +31,46 @@ describe('CT81 travel time', () => {
       maneuverRating: 1,
       visits: [
         {
-          departureDistanceKm: 0,
+          departureDistanceKm: 32400,
           worldDiameterKm: 10,
           departureRadiusKm: 1000,
           portHours: 1,
           refuelHours: 2,
         },
         {
-          arrivalDistanceKm: 0,
-          departureDistanceKm: 0,
+          arrivalDistanceKm: 8100,
+          departureDistanceKm: 32400,
           portHours: 3,
           refuelHours: 4,
         },
-        { arrivalDistanceKm: 0, portHours: 5, refuelHours: 6 },
+        { arrivalDistanceKm: 8100, portHours: 5, refuelHours: 6 },
       ],
       actualJumpHours: [0, undefined],
     });
-    expect(result.knownSeconds).toBe(NOMINAL_JUMP_SECONDS + 21 * 3600);
+    expect(result.knownSeconds).toBe(NOMINAL_JUMP_SECONDS + 24 * 3600);
     expect(result.unknownSegments).toBe(0);
+    expect(
+      result.visits.map(({ arrival, departure }) => ({ arrival, departure })),
+    ).toEqual([
+      {
+        arrival: { knownSeconds: 0, unknownSegments: 0 },
+        departure: { knownSeconds: 4 * 3600, unknownSegments: 0 },
+      },
+      {
+        arrival: { knownSeconds: 4.5 * 3600, unknownSegments: 0 },
+        departure: { knownSeconds: 12.5 * 3600, unknownSegments: 0 },
+      },
+      {
+        arrival: {
+          knownSeconds: NOMINAL_JUMP_SECONDS + 13 * 3600,
+          unknownSegments: 0,
+        },
+        departure: {
+          knownSeconds: NOMINAL_JUMP_SECONDS + 24 * 3600,
+          unknownSegments: 0,
+        },
+      },
+    ]);
     expect(result.jumps.map((j) => j.kind)).toEqual(['actual', 'nominal']);
     expect(result.visits[0]!.departureSafety).toBe('at-or-beyond');
     expect(() =>
@@ -61,5 +83,37 @@ describe('CT81 travel time', () => {
         maneuverRating: 0,
       }),
     ).toThrow();
+  });
+  it('carries an unknown transit forward through later events', () => {
+    const result = calculateVoyageTime({
+      maneuverRating: 1,
+      visits: [
+        { portHours: 1, refuelHours: 0 },
+        {
+          arrivalDistanceKm: 0,
+          departureDistanceKm: 0,
+          portHours: 2,
+          refuelHours: 0,
+        },
+        { arrivalDistanceKm: 0, portHours: 3, refuelHours: 0 },
+      ],
+      actualJumpHours: [1, 2],
+    });
+    expect(
+      result.visits.map(({ arrival, departure }) => ({ arrival, departure })),
+    ).toEqual([
+      {
+        arrival: { knownSeconds: 0, unknownSegments: 0 },
+        departure: { knownSeconds: 3600, unknownSegments: 1 },
+      },
+      {
+        arrival: { knownSeconds: 2 * 3600, unknownSegments: 1 },
+        departure: { knownSeconds: 4 * 3600, unknownSegments: 1 },
+      },
+      {
+        arrival: { knownSeconds: 6 * 3600, unknownSegments: 1 },
+        departure: { knownSeconds: 9 * 3600, unknownSegments: 1 },
+      },
+    ]);
   });
 });
