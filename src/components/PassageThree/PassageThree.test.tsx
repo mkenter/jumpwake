@@ -172,6 +172,7 @@ describe('applied vessel and passage integration', () => {
     await apply();
     expect(screen.getByRole('status')).toHaveTextContent('Cr2,700');
     expect(manifest).toHaveTextContent('Arrival: 13 t');
+    expect(manifest).toHaveTextContent('start 13 t');
     expect(manifest).toHaveTextContent('Departure: 40 t');
     expect(manifest).toHaveTextContent('Buy 27 t unrefined fuel');
     expect(manifest).toHaveTextContent('Initial fuel is a sunk cost');
@@ -304,7 +305,8 @@ describe('applied vessel and passage integration', () => {
 
 describe('passage preferences', () => {
   it('describes each visit and its fuel transactions to keyboard users', async () => {
-    const { user } = await passage();
+    const { user, manifest } = await passage();
+    expect(manifest).toHaveTextContent('purchased 0 t · scooped 80 t');
     const origin = screen.getByRole('button', {
       name: 'Inspect visit 1, Aster Quay',
     });
@@ -316,6 +318,7 @@ describe('passage preferences', () => {
       /Arrival: .* Departure: .* Scoop .* fuel from gas giant · free.* → .* t/,
     );
     await user.click(screen.getByRole('radio', { name: /^Fewest jumps/ }));
+    expect(manifest).toHaveTextContent('purchased 60 t · scooped 0 t');
     const purchase = screen.getByRole('button', {
       name: 'Inspect visit 2, Brass Ledger',
     });

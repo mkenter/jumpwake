@@ -49,6 +49,7 @@ for (const width of [1440, 1024, 390]) {
       page.getByRole('button', { name: 'Edit particulars' }),
     ).toHaveAttribute('aria-expanded', 'false');
     await expect(status).toContainText('3 jumps · 7 pc');
+    await expect(manifest).toContainText('purchased 0 t · scooped 80 t');
     const originalLegs = await chart
       .locator('[data-route-leg]')
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('d')));
@@ -77,6 +78,7 @@ for (const width of [1440, 1024, 390]) {
     );
     await capture('fewer-jumps');
     await view('Manifest');
+    await expect(manifest).toContainText('purchased 60 t · scooped 0 t');
     await expect(manifest.getByRole('listitem')).toHaveCount(3);
     await expect(manifest).toContainText(
       'Buy 60 t unrefined fuel from starport at Cr100/t',
@@ -115,6 +117,7 @@ for (const width of [1440, 1024, 390]) {
     await capture('shared');
     await destination.selectOption('last');
     await expect(status).toContainText('Destination unreachable');
+    await expect(manifest).not.toContainText('jump consumed');
     await expect(page.getByRole('radio')).toHaveCount(0);
     await expect(page.getByText(/share this itinerary/)).toHaveCount(0);
     await destination.selectOption('aster');
@@ -136,6 +139,7 @@ for (const width of [1440, 1024, 390]) {
     await expect(status).toContainText('Cr10,700');
     await view('Manifest');
     await expect(manifest).toContainText('Arrival: 13 t');
+    await expect(manifest).toContainText('start 13 t');
     await origin.selectOption('cinder');
     await destination.selectOption('brass');
     await expect(status).toContainText('Destination unreachable');
