@@ -4,7 +4,12 @@ import {
   STARTER_CONTEXT,
   STARTER_KNOWLEDGE,
 } from '../data/starterAtlas';
-import { acquireKnowledge, projectAtlas, type KnowledgeId } from './atlas';
+import {
+  acquireKnowledge,
+  projectAtlas,
+  type Claim,
+  type KnowledgeId,
+} from './atlas';
 
 describe('atlas projection', () => {
   it('exposes only acquired claims and relationships with disclosed endpoints', () => {
@@ -29,6 +34,36 @@ describe('atlas projection', () => {
     expect(view.relationships).toHaveLength(1);
     expect(JSON.stringify(view)).not.toContain('Veil');
     expect(projectAtlas(knowledge, STARTER_CONTEXT)).toEqual(view);
+  });
+  it('includes local claims only when allowed and preserves position precision and evidence', () => {
+    const localClaim: Claim = {
+      id: 'local-position',
+      subject: 'rumour' as KnowledgeId,
+      field: 'position',
+      value: [42, 1, 0],
+      precision: 'approximate',
+      evidence: ['local-report'],
+    };
+    const without = projectAtlas(STARTER_KNOWLEDGE, STARTER_CONTEXT);
+    const withLocal = projectAtlas(STARTER_KNOWLEDGE, {
+      allowedClaims: [localClaim],
+    });
+    expect(
+      without.subjects.find(({ id }) => id === 'rumour')?.claims,
+    ).not.toContainEqual(localClaim);
+    expect(
+      withLocal.subjects.find(({ id }) => id === 'rumour')?.claims,
+    ).toContainEqual(localClaim);
+    expect(
+      withLocal.subjects.find(({ id }) => id === 'world')?.claims,
+    ).toContainEqual({
+      id: 'position-world',
+      subject: 'world',
+      field: 'position',
+      value: [10, 0, 0],
+      precision: 'approximate',
+      evidence: ['survey-record'],
+    });
   });
   it('retains evidence and does not mutate objective facts when acquiring knowledge', () => {
     const before = structuredClone(STARTER_ATLAS);
