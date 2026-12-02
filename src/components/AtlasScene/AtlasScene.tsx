@@ -10,6 +10,8 @@ export interface AtlasSceneBoundary {
   scene: THREE.Scene;
   camera: THREE.OrthographicCamera;
   pickables: ReadonlyMap<KnowledgeId, THREE.Object3D>;
+  /** Unmodified local framing for camera reset. */
+  defaultCameraPosition: THREE.Vector3;
   render: () => void;
   reportFailure: (error: Error) => void;
 }
@@ -222,15 +224,15 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
         }
       };
       const initialFrame = frameAtlas(layout.radius, 1);
+      const defaultCameraPosition = new THREE.Vector3(1, 0.8, 1.4)
+        .normalize()
+        .multiplyScalar(initialFrame.distance);
       if (cameraState.current) {
         activeCamera.position.copy(cameraState.current.position);
         activeCamera.quaternion.copy(cameraState.current.quaternion);
         activeCamera.zoom = cameraState.current.zoom;
       } else {
-        activeCamera.position
-          .set(1, 0.8, 1.4)
-          .normalize()
-          .multiplyScalar(initialFrame.distance);
+        activeCamera.position.copy(defaultCameraPosition);
         activeCamera.lookAt(0, 0, 0);
       }
       activeCamera.updateMatrixWorld();
@@ -260,6 +262,7 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
         scene,
         camera: activeCamera,
         pickables,
+        defaultCameraPosition,
         render,
         reportFailure: report,
       };

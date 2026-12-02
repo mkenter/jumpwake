@@ -55,7 +55,9 @@ test('renders known geometry with WebGL, resizes and disposes', async ({
     .poll(async () => (await inspect()).bodies)
     .toEqual(['star', 'world', 'station']);
   expect((await inspect()).lines).toBe(0);
-  expect((await inspect()).camera).toEqual([4, 5, 6]);
+  (await inspect()).camera.forEach((coordinate, index) =>
+    expect(coordinate).toBeCloseTo([4, 5, 6][index]!, 8),
+  );
   expect((await inspect()).disposals).toBe(1);
   await page.getByRole('button', { name: 'Unmount' }).click();
   await expect(page.getByTestId('status')).toHaveText('disposed');

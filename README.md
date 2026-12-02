@@ -49,7 +49,7 @@ Voyage time estimates use CT81 Book 2 pp. 4, 10–11 and Book 3 p. 10: nominal j
 
 **Current boundaries:** planning is limited to one active subsector. Fuel risk, full ship construction, and small-craft fuel ferrying are not modeled.
 
-The player-safe atlas scene is available as a reusable component for the forthcoming atlas shell. It lays out only positioned claims from an `AtlasView`, treats conflicting positions as unplaced, and exposes its camera, pickable objects, and render callback to a future controls layer. Camera navigation, selection, the index, and the graphics-unavailable interface are not yet integrated into the application. The scene uses schematic scale and does not claim physical distances.
+The player-safe atlas navigator is available as a reusable component for the forthcoming atlas shell. It lays out only positioned claims from an `AtlasView`, treats conflicting positions as unplaced, and supports camera rotation, pan, zoom, focus, reset, and picking by knowledge subject ID. Pointer and touch gestures do not change declared location; the focusable canvas also supports keyboard camera controls. The index and graphics-unavailable interface are not yet integrated into the application. The scene uses schematic scale and does not claim physical distances.
 
 ## Run locally
 

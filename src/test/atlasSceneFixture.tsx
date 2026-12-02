@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AtlasScene, type AtlasSceneBoundary } from '../components/AtlasScene';
+import { AtlasNavigator } from '../components/AtlasNavigator';
+import type {
+  AtlasNavigation,
+  AtlasSceneBoundary,
+} from '../components/AtlasScene';
 import { STARTER_CONTEXT, STARTER_KNOWLEDGE } from '../data/starterAtlas';
 import { projectAtlas, type Claim, type KnowledgeId } from '../engine/atlas';
 
@@ -34,6 +38,7 @@ const makeBoundsView = (expanded: boolean) => ({
 const smallView = makeBoundsView(false);
 const largeView = makeBoundsView(true);
 let current: AtlasSceneBoundary | null = null;
+let navigation: AtlasNavigation | null = null;
 let disposals = 0;
 export function Fixture() {
   const [mounted, setMounted] = useState(true);
@@ -41,7 +46,13 @@ export function Fixture() {
   const [showMoon, setShowMoon] = useState(true);
   const [bounds, setBounds] = useState<'normal' | 'small' | 'large'>('normal');
   const [status, setStatus] = useState('starting');
-  const ready = (boundary: AtlasSceneBoundary | null) => {
+  const [selected, setSelected] = useState('none');
+  const [location] = useState('world');
+  const ready = (
+    controller: AtlasNavigation | null,
+    boundary: AtlasSceneBoundary | null,
+  ) => {
+    navigation = controller;
     current = boundary;
     if (boundary) {
       const dispose = boundary.renderer.dispose.bind(boundary.renderer);
@@ -56,6 +67,12 @@ export function Fixture() {
   return (
     <>
       <output data-testid="status">{status}</output>
+      <output data-testid="selection">{selected}</output>
+      <output data-testid="location">{location}</output>
+      <button onClick={() => navigation?.focus('world' as KnowledgeId)}>
+        Focus world
+      </button>
+      <button onClick={() => navigation?.reset()}>Reset camera</button>
       <button onClick={() => setWide((v) => !v)}>Resize</button>
       <button onClick={() => setShowMoon((v) => !v)}>Change data</button>
       <button onClick={() => setBounds('small')}>Small bounds</button>
@@ -66,7 +83,7 @@ export function Fixture() {
         style={{ width: wide ? 620 : 400, height: 300 }}
       >
         {mounted && (
-          <AtlasScene
+          <AtlasNavigator
             view={
               bounds === 'small'
                 ? smallView
@@ -76,6 +93,7 @@ export function Fixture() {
                     ? view
                     : unplacedView
             }
+            onSelect={setSelected}
             onReady={ready}
             onFailure={failure}
           />
@@ -88,6 +106,17 @@ Object.assign(window, {
   atlasTest: {
     fail: () => current?.reportFailure(new Error('Graphics context lost')),
     loseContext: () => current?.renderer.forceContextLoss(),
+    screenPoint: (id: KnowledgeId) => {
+      if (!current) return null;
+      const object = current.pickables.get(id);
+      if (!object) return null;
+      const point = object.position.clone().project(current.camera);
+      const rect = current.renderer.domElement.getBoundingClientRect();
+      return {
+        x: rect.left + ((point.x + 1) * rect.width) / 2,
+        y: rect.top + ((1 - point.y) * rect.height) / 2,
+      };
+    },
     moveCamera: () => {
       if (current) {
         current.camera.position.set(4, 5, 6);
@@ -116,6 +145,8 @@ Object.assign(window, {
       return {
         disposals,
         camera: current.camera.position.toArray(),
+        zoom: current.camera.zoom,
+        target: navigation?.getTarget().toArray(),
         depths: [...current.pickables.values()].map(
           (body) => body.position.clone().project(current!.camera).z,
         ),
