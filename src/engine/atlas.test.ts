@@ -1,0 +1,227 @@
+import { describe, expect, it } from 'vitest';
+import {
+  STARTER_ATLAS,
+  STARTER_CONTEXT,
+  STARTER_KNOWLEDGE,
+} from '../data/starterAtlas';
+import {
+  acquireKnowledge,
+  projectAtlas,
+  type Claim,
+  type KnowledgeId,
+} from './atlas';
+
+describe('atlas projection', () => {
+  it('exposes only acquired claims and relationships with disclosed endpoints', () => {
+    const hidden = 'hidden' as KnowledgeId;
+    const knowledge = {
+      ...STARTER_KNOWLEDGE,
+      relationships: [
+        ...STARTER_KNOWLEDGE.relationships,
+        {
+          from: hidden,
+          to: STARTER_KNOWLEDGE.subjects[0]!.id,
+          kind: 'orbits',
+          evidence: [],
+        },
+      ],
+    };
+    const view = projectAtlas(knowledge, STARTER_CONTEXT);
+    expect(view.subjects).toHaveLength(5);
+    expect(
+      view.subjects
+        .find((subject) => subject.id === 'rumour')
+        ?.claims.some((claim) => claim.field === 'position'),
+    ).toBe(false);
+    expect(view.relationships).toHaveLength(1);
+    expect(JSON.stringify(view)).not.toContain('Veil');
+    expect(projectAtlas(knowledge, STARTER_CONTEXT)).toEqual(view);
+  });
+  it('includes local claims only when allowed and preserves position precision and evidence', () => {
+    const localClaim: Claim = {
+      id: 'local-position',
+      subject: 'rumour' as KnowledgeId,
+      field: 'position',
+      value: [42, 1, 0],
+      precision: 'approximate',
+      evidence: ['local-report'],
+    };
+    const without = projectAtlas(STARTER_KNOWLEDGE, STARTER_CONTEXT);
+    const withLocal = projectAtlas(STARTER_KNOWLEDGE, {
+      ...STARTER_CONTEXT,
+      allowedClaims: [localClaim],
+    });
+    expect(
+      without.subjects.find(({ id }) => id === 'rumour')?.claims,
+    ).not.toContainEqual(localClaim);
+    expect(
+      withLocal.subjects.find(({ id }) => id === 'rumour')?.claims,
+    ).toContainEqual(localClaim);
+    expect(
+      withLocal.subjects.find(({ id }) => id === 'world')?.claims,
+    ).toContainEqual({
+      id: 'position-world',
+      subject: 'world',
+      field: 'position',
+      value: [10, 0, 0],
+      precision: 'approximate',
+      evidence: ['survey-record'],
+    });
+  });
+  it('retains evidence and does not mutate objective facts when acquiring knowledge', () => {
+    const before = structuredClone(STARTER_ATLAS);
+    const updated = acquireKnowledge(STARTER_KNOWLEDGE, {
+      observations: [
+        { id: 'new', source: 'survey', description: 'New record' },
+      ],
+    });
+    expect(updated.observations.map((item) => item.id)).toEqual([
+      'survey-record',
+      'new',
+    ]);
+    expect(STARTER_KNOWLEDGE.observations).toHaveLength(1);
+    expect(STARTER_ATLAS).toEqual(before);
+  });
+});
+
+describe('knowledge changes', () => {
+  const subject = 'unverified' as KnowledgeId;
+  it('accepts a subject without an objective counterpart and links evidence added in the same change', () => {
+    const updated = acquireKnowledge(STARTER_KNOWLEDGE, {
+      subjects: [{ id: subject }],
+      sources: [{ id: 'witness', description: 'Witness' }],
+      observations: [
+        { id: 'report', source: 'witness', description: 'Report' },
+      ],
+      claims: [
+        {
+          id: 'rumour-name',
+          subject,
+          field: 'name',
+          value: 'Unknown vessel',
+          precision: 'approximate',
+          evidence: ['report', 'survey-record'],
+        },
+      ],
+    });
+    expect(
+      projectAtlas(updated, STARTER_CONTEXT).subjects.find(
+        ({ id }) => id === subject,
+      )?.claims[0]?.evidence,
+    ).toEqual(['report', 'survey-record']);
+    expect(updated.observations).toContainEqual(
+      STARTER_KNOWLEDGE.observations[0],
+    );
+  });
+
+  it('rejects duplicate identifiers and invalid references atomically', () => {
+    const original = structuredClone(STARTER_KNOWLEDGE);
+    const badChanges: Partial<typeof STARTER_KNOWLEDGE>[] = [
+      { subjects: [{ id: STARTER_KNOWLEDGE.subjects[0]!.id }] },
+      { sources: [{ id: 'survey', description: 'duplicate' }] },
+      {
+        observations: [
+          { id: 'survey-record', source: 'survey', description: 'duplicate' },
+        ],
+      },
+      { observations: [{ id: 'bad', source: 'missing', description: 'bad' }] },
+      { claims: [STARTER_KNOWLEDGE.claims[0]!] },
+      {
+        claims: [
+          {
+            id: 'bad',
+            subject,
+            field: 'name',
+            value: 'X',
+            precision: 'exact',
+            evidence: [],
+          },
+        ],
+      },
+      {
+        relationships: [
+          {
+            from: subject,
+            to: STARTER_KNOWLEDGE.subjects[0]!.id,
+            kind: 'orbits',
+            evidence: [],
+          },
+        ],
+      },
+      {
+        relationships: [
+          {
+            from: STARTER_KNOWLEDGE.subjects[0]!.id,
+            to: STARTER_KNOWLEDGE.subjects[1]!.id,
+            kind: 'orbits',
+            evidence: ['missing'],
+          },
+        ],
+      },
+      {
+        claims: [
+          {
+            id: 'bad',
+            subject: STARTER_KNOWLEDGE.subjects[0]!.id,
+            field: 'name',
+            value: 'X',
+            precision: 'exact',
+            evidence: ['missing'],
+          },
+        ],
+      },
+    ];
+    for (const change of badChanges)
+      expect(() => acquireKnowledge(STARTER_KNOWLEDGE, change)).toThrow();
+    expect(STARTER_KNOWLEDGE).toEqual(original);
+  });
+
+  it('rejects malformed values and precision', () => {
+    const base = {
+      id: 'bad',
+      subject: STARTER_KNOWLEDGE.subjects[0]!.id,
+      field: 'position',
+      precision: 'exact',
+      evidence: [],
+    };
+    for (const claim of [
+      { ...base, value: [1, 2] },
+      { ...base, value: [1, 2, Infinity] },
+      { ...base, field: 'name', value: [1, 2, 3] },
+      { ...base, field: 'name', value: '  ' },
+      { ...base, value: [1, 2, 3], precision: 'unknown' },
+    ])
+      expect(() =>
+        acquireKnowledge(STARTER_KNOWLEDGE, { claims: [claim as Claim] }),
+      ).toThrow();
+  });
+});
+
+describe('starter context', () => {
+  it('orients the initial location with disclosed spatial evidence', () => {
+    const view = projectAtlas(STARTER_KNOWLEDGE, STARTER_CONTEXT);
+    for (const id of [STARTER_CONTEXT.initialLocation, 'star', 'world']) {
+      const position = view.subjects
+        .find((subject) => subject.id === id)
+        ?.claims.find((claim) => claim.field === 'position');
+      expect(position?.evidence).toContain('survey-record');
+    }
+  });
+
+  it('projects identical views when hidden objective facts differ', () => {
+    const alternate = structuredClone(STARTER_ATLAS);
+    const hidden = alternate.subjects.find(({ id }) => id === 'hidden')!;
+    hidden.name = 'Different secret';
+    hidden.position = [-999, 123, 0];
+    expect(alternate).not.toEqual(STARTER_ATLAS);
+    expect(projectAtlas(STARTER_KNOWLEDGE, STARTER_CONTEXT)).toEqual(
+      projectAtlas(
+        structuredClone(STARTER_KNOWLEDGE),
+        structuredClone(STARTER_CONTEXT),
+      ),
+    );
+    expect(
+      JSON.stringify(projectAtlas(STARTER_KNOWLEDGE, STARTER_CONTEXT)),
+    ).not.toContain(hidden.name);
+  });
+});

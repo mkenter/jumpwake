@@ -1,0 +1,156 @@
+/** Objective IDs never need to be exposed in a player view. */
+export type ObjectiveId = string & { readonly __objective: unique symbol };
+export type KnowledgeId = string & { readonly __knowledge: unique symbol };
+export type Position = readonly [number, number, number];
+export type Precision = 'exact' | 'approximate';
+export interface Subject {
+  id: ObjectiveId;
+  name: string;
+  kind: string;
+  position?: Position;
+}
+export interface ObjectiveAtlas {
+  subjects: readonly Subject[];
+}
+export interface Source {
+  id: string;
+  description: string;
+}
+export interface Claim {
+  id: string;
+  subject: KnowledgeId;
+  field: 'name' | 'kind' | 'position';
+  value: string | Position;
+  precision: Precision;
+  evidence: readonly string[];
+}
+export interface Observation {
+  id: string;
+  source: string;
+  description: string;
+}
+export interface Disclosure {
+  id: KnowledgeId;
+  objective?: ObjectiveId;
+}
+export interface Relationship {
+  from: KnowledgeId;
+  to: KnowledgeId;
+  kind: string;
+  evidence: readonly string[];
+}
+export interface Knowledge {
+  subjects: readonly Disclosure[];
+  sources: readonly Source[];
+  observations: readonly Observation[];
+  claims: readonly Claim[];
+  relationships: readonly Relationship[];
+}
+export interface LocalContext {
+  initialLocation: KnowledgeId;
+  allowedClaims: readonly Claim[];
+}
+export interface AtlasView {
+  subjects: readonly { id: KnowledgeId; claims: readonly Claim[] }[];
+  relationships: readonly Relationship[];
+  sources: readonly Source[];
+  observations: readonly Observation[];
+}
+
+/** Append knowledge without changing the objective atlas or discarding earlier evidence. */
+export function acquireKnowledge(
+  knowledge: Knowledge,
+  change: Partial<Knowledge>,
+): Knowledge {
+  const combined: Knowledge = {
+    subjects: [...knowledge.subjects, ...(change.subjects ?? [])],
+    sources: [...knowledge.sources, ...(change.sources ?? [])],
+    observations: [...knowledge.observations, ...(change.observations ?? [])],
+    claims: [...knowledge.claims, ...(change.claims ?? [])],
+    relationships: [
+      ...knowledge.relationships,
+      ...(change.relationships ?? []),
+    ],
+  };
+  validateKnowledge(combined);
+  return combined;
+}
+
+/** Validate the complete result before returning it; failed changes leave the input intact. */
+function validateKnowledge(knowledge: Knowledge): void {
+  const ids = (
+    items: readonly { id: string }[],
+    label: string,
+  ): Set<string> => {
+    const result = new Set<string>();
+    for (const { id } of items) {
+      if (typeof id !== 'string' || !id.trim() || result.has(id)) {
+        throw new Error(`Invalid or duplicate ${label} identifier: ${id}`);
+      }
+      result.add(id);
+    }
+    return result;
+  };
+  const subjects = ids(knowledge.subjects, 'subject');
+  const sources = ids(knowledge.sources, 'source');
+  const observations = ids(knowledge.observations, 'observation');
+  ids(knowledge.claims, 'claim');
+  for (const observation of knowledge.observations) {
+    if (!sources.has(observation.source))
+      throw new Error('Unknown observation source');
+  }
+  const validateEvidence = (evidence: readonly string[]) => {
+    if (
+      !Array.isArray(evidence) ||
+      evidence.some((id) => !observations.has(id))
+    ) {
+      throw new Error('Unknown evidence observation');
+    }
+  };
+  for (const claim of knowledge.claims) {
+    if (!subjects.has(claim.subject)) throw new Error('Unknown claim subject');
+    if (claim.precision !== 'exact' && claim.precision !== 'approximate')
+      throw new Error('Invalid claim precision');
+    const value = claim.value;
+    if (claim.field === 'position') {
+      if (
+        !Array.isArray(value) ||
+        value.length !== 3 ||
+        !value.every((n) => typeof n === 'number' && Number.isFinite(n))
+      )
+        throw new Error('Invalid position claim');
+    } else if (
+      (claim.field !== 'name' && claim.field !== 'kind') ||
+      typeof value !== 'string' ||
+      !value.trim()
+    ) {
+      throw new Error('Invalid claim value');
+    }
+    validateEvidence(claim.evidence);
+  }
+  for (const relationship of knowledge.relationships) {
+    if (!subjects.has(relationship.from) || !subjects.has(relationship.to))
+      throw new Error('Unknown relationship subject');
+    validateEvidence(relationship.evidence);
+  }
+}
+
+/** Projection deliberately never reads objective facts. Local claims must be explicitly allowed. */
+export function projectAtlas(
+  knowledge: Knowledge,
+  context: LocalContext,
+): AtlasView {
+  const ids = new Set(knowledge.subjects.map((subject) => subject.id));
+  const claims = [...knowledge.claims, ...context.allowedClaims];
+  return {
+    subjects: knowledge.subjects.map(({ id }) => ({
+      id,
+      claims: claims.filter((claim) => claim.subject === id),
+    })),
+    relationships: knowledge.relationships.filter(
+      ({ from, to }) => ids.has(from) && ids.has(to),
+    ),
+    sources: knowledge.sources,
+    observations: knowledge.observations,
+  };
+}
