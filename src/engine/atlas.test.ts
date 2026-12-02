@@ -6,6 +6,7 @@ import {
 } from '../data/starterAtlas';
 import {
   acquireKnowledge,
+  declareLocation,
   projectAtlas,
   type Claim,
   type KnowledgeId,
@@ -223,5 +224,64 @@ describe('starter context', () => {
     expect(
       JSON.stringify(projectAtlas(STARTER_KNOWLEDGE, STARTER_CONTEXT)),
     ).not.toContain(hidden.name);
+  });
+});
+
+describe('location declarations', () => {
+  it('accepts known and provisional subjects without changing knowledge', () => {
+    const provisional = 'provisional' as KnowledgeId;
+    const knowledge = acquireKnowledge(STARTER_KNOWLEDGE, {
+      subjects: [{ id: provisional }],
+    });
+    for (const subject of [STARTER_CONTEXT.initialLocation, provisional]) {
+      const result = declareLocation(knowledge, { subject });
+      expect(result).toEqual({ knowledge, location: subject });
+      expect(result.knowledge).toBe(knowledge);
+    }
+    expect(() =>
+      declareLocation(knowledge, { subject: 'absent' as KnowledgeId }),
+    ).toThrow('Unknown location subject');
+  });
+
+  it('creates separate player-known references without searching or changing objective facts', () => {
+    const original = structuredClone(STARTER_KNOWLEDGE);
+    const objective = structuredClone(STARTER_ATLAS);
+    const first = declareLocation(STARTER_KNOWLEDGE, { label: ' Veil ' });
+    const second = declareLocation(first.knowledge, { label: 'Veil' });
+    expect(first.location).not.toBe(second.location);
+    expect(first.knowledge.subjects.at(-1)).toEqual({ id: first.location });
+    expect(first.knowledge.claims.at(-1)).toMatchObject({
+      subject: first.location,
+      field: 'name',
+      value: 'Veil',
+      evidence: [],
+    });
+    expect(
+      first.knowledge.claims.filter(
+        (c) => c.subject === first.location && c.field === 'position',
+      ),
+    ).toHaveLength(0);
+    expect(STARTER_KNOWLEDGE).toEqual(original);
+    expect(STARTER_ATLAS).toEqual(objective);
+    expect(() => declareLocation(STARTER_KNOWLEDGE, { label: '  ' })).toThrow();
+  });
+
+  it('avoids collisions with both existing subject and claim identifiers', () => {
+    const knowledge = acquireKnowledge(STARTER_KNOWLEDGE, {
+      subjects: [{ id: 'declared-1' as KnowledgeId }],
+      claims: [
+        {
+          id: 'declared-name-2',
+          subject: 'declared-1' as KnowledgeId,
+          field: 'name',
+          value: 'X',
+          precision: 'exact',
+          evidence: [],
+        },
+      ],
+    });
+    expect(declareLocation(knowledge, { label: 'New' }).location).toBe(
+      'declared-3',
+    );
   });
 });

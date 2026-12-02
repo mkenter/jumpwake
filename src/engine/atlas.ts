@@ -135,6 +135,48 @@ function validateKnowledge(knowledge: Knowledge): void {
   }
 }
 
+/** Declare an existing known subject or create a provisional reference from a label. */
+export function declareLocation(
+  knowledge: Knowledge,
+  target: { subject: KnowledgeId } | { label: string },
+): { knowledge: Knowledge; location: KnowledgeId } {
+  if ('subject' in target) {
+    if (!knowledge.subjects.some(({ id }) => id === target.subject)) {
+      throw new Error('Unknown location subject');
+    }
+    return { knowledge, location: target.subject };
+  }
+  const name = target.label.trim();
+  if (!name) throw new Error('Location label is empty');
+  // Generate identifiers from player knowledge alone. A matching label does not
+  // establish identity with any existing subject, objective or otherwise.
+  const subjectIds = new Set(knowledge.subjects.map(({ id }) => id));
+  const claimIds = new Set(knowledge.claims.map(({ id }) => id));
+  let suffix = 1;
+  while (
+    subjectIds.has(`declared-${suffix}` as KnowledgeId) ||
+    claimIds.has(`declared-name-${suffix}`)
+  )
+    suffix++;
+  const location = `declared-${suffix}` as KnowledgeId;
+  return {
+    location,
+    knowledge: acquireKnowledge(knowledge, {
+      subjects: [{ id: location }],
+      claims: [
+        {
+          id: `declared-name-${suffix}`,
+          subject: location,
+          field: 'name',
+          value: name,
+          precision: 'exact',
+          evidence: [],
+        },
+      ],
+    }),
+  };
+}
+
 /** Projection deliberately never reads objective facts. Local claims must be explicitly allowed. */
 export function projectAtlas(
   knowledge: Knowledge,
