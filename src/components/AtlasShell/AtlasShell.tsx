@@ -81,8 +81,6 @@ export function AtlasShell({
           Atlas · Declared location:{' '}
           <strong>{location ? label(location) : 'Unknown'}</strong>
         </span>
-        <a href="/planner">Open route planner</a>
-        {' · '}
         <a href="/legal.html">Legal &amp; attribution</a>
       </nav>
       <main className={styles.layout}>

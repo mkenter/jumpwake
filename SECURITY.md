@@ -2,9 +2,7 @@
 
 ## Security boundaries
 
-Jumpwake is a client-side application. Imported charts, vessel configurations,
-and passage data remain on the user's device unless the user explicitly shares a
-passage link.
+Jumpwake is a client-side application.
 
 - Treat imported files, URL parameters, and browser storage as untrusted input.
 - Validate input before persisting or using it, and handle parsing errors safely.

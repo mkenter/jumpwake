@@ -1,1 +1,0 @@
-export { VesselParticulars } from './VesselParticulars';

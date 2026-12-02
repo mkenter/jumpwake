@@ -68,3 +68,23 @@ test('atlas fits around the three-column breakpoint', async ({ page }) => {
     ).toBeLessThanOrEqual(width);
   }
 });
+
+test('legacy URLs and stored planner data leave the atlas unchanged', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const baseline = await page.getByRole('main').innerText();
+  await page.evaluate(() => {
+    localStorage.setItem('jumpwake.vessel', 'legacy vessel');
+    localStorage.setItem('jumpwake.private-drive-catalog.v1', 'legacy catalog');
+  });
+  for (const url of [
+    '/planner',
+    '/?passage=invalid',
+    '/planner?passage=invalid',
+  ]) {
+    await page.goto(url);
+    await expect(page.getByLabel('Search the index')).toBeVisible();
+    expect(await page.getByRole('main').innerText()).toBe(baseline);
+  }
+});
