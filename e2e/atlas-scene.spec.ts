@@ -1,0 +1,76 @@
+import { expect, test } from '@playwright/test';
+
+const fixture = '/e2e/atlas-scene-fixture/';
+test('renders known geometry with WebGL, resizes and disposes', async ({
+  page,
+}) => {
+  await page.goto(fixture);
+  await expect(page.getByTestId('status')).toHaveText('ready');
+  type Inspection = {
+    camera: number[];
+    bodies: string[];
+    lines: number;
+    calls: number;
+    width: number;
+    height: number;
+    nontransparent: number;
+    error: number;
+    disposals: number;
+  };
+  const inspect = () => page.evaluate<Inspection>('window.atlasTest.inspect()');
+  const initial = await inspect();
+  expect(initial.bodies).toEqual(['star', 'world', 'moon', 'station']);
+  expect(initial.lines).toBe(1);
+  expect(initial.calls).toBeGreaterThan(0);
+  expect(initial.nontransparent).toBeGreaterThan(0);
+  expect(initial.error).toBe(0);
+  await page.evaluate('window.atlasTest.moveCamera()');
+  await page.getByRole('button', { name: 'Resize' }).click();
+  await expect
+    .poll(async () => (await inspect()).width)
+    .toBeGreaterThan(initial.width);
+  expect((await inspect()).height).toBe(initial.height);
+  expect((await inspect()).camera).toEqual([4, 5, 6]);
+  await page.getByRole('button', { name: 'Change data' }).click();
+  await expect
+    .poll(async () => (await inspect()).bodies)
+    .toEqual(['star', 'world', 'station']);
+  expect((await inspect()).lines).toBe(0);
+  expect((await inspect()).camera).toEqual([4, 5, 6]);
+  expect((await inspect()).disposals).toBe(1);
+  await page.getByRole('button', { name: 'Unmount' }).click();
+  await expect(page.getByTestId('status')).toHaveText('disposed');
+  expect((await inspect()).disposals).toBe(2);
+  await expect(page.locator('canvas')).toHaveCount(0);
+});
+
+test('reports WebGL initialization failure without crashing the page', async ({
+  page,
+}) => {
+  await page.addInitScript({
+    content: `
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+      if (type.startsWith('webgl')) return null;
+      return original.call(this, type, ...args);
+    };
+  `,
+  });
+  await page.goto(fixture);
+  await expect(page.getByTestId('status')).toHaveText('failed');
+  await page.getByRole('button', { name: 'Unmount' }).click();
+  await expect(page.locator('canvas')).toHaveCount(0);
+});
+
+test('reports and cleans up a graphics failure from the controls boundary', async ({
+  page,
+}) => {
+  await page.goto(fixture);
+  await expect(page.getByTestId('status')).toHaveText('ready');
+  await page.evaluate('window.atlasTest.fail()');
+  await expect(page.getByTestId('status')).toHaveText('failed');
+  await expect(page.locator('canvas')).toHaveCount(0);
+  expect(
+    await page.evaluate<number>('window.atlasTest.inspect().disposals'),
+  ).toBe(1);
+});
