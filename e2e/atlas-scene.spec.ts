@@ -1,6 +1,20 @@
 import { expect, test } from '@playwright/test';
 
 const fixture = '/e2e/atlas-scene-fixture/';
+test('keeps bodies within depth clipping planes as bounds expand and contract', async ({
+  page,
+}) => {
+  await page.goto(fixture);
+  await page.getByRole('button', { name: 'Small bounds' }).click();
+  await page.getByRole('button', { name: 'Large bounds' }).click();
+  const depths = () =>
+    page.evaluate<number[]>('window.atlasTest.inspect().depths');
+  await expect.poll(async () => (await depths()).length).toBe(2);
+  for (const depth of await depths()) expect(Math.abs(depth)).toBeLessThan(1);
+  await page.getByRole('button', { name: 'Small bounds' }).click();
+  await expect.poll(async () => (await depths()).length).toBe(1);
+  expect(Math.abs((await depths())[0]!)).toBeLessThan(1);
+});
 test('renders known geometry with WebGL, resizes and disposes', async ({
   page,
 }) => {
@@ -68,6 +82,17 @@ test('reports and cleans up a graphics failure from the controls boundary', asyn
   await page.goto(fixture);
   await expect(page.getByTestId('status')).toHaveText('ready');
   await page.evaluate('window.atlasTest.fail()');
+  await expect(page.getByTestId('status')).toHaveText('failed');
+  await expect(page.locator('canvas')).toHaveCount(0);
+  expect(
+    await page.evaluate<number>('window.atlasTest.inspect().disposals'),
+  ).toBe(1);
+});
+
+test('reports real WebGL context loss and cleans up', async ({ page }) => {
+  await page.goto(fixture);
+  await expect(page.getByTestId('status')).toHaveText('ready');
+  await page.evaluate('window.atlasTest.loseContext()');
   await expect(page.getByTestId('status')).toHaveText('failed');
   await expect(page.locator('canvas')).toHaveCount(0);
   expect(

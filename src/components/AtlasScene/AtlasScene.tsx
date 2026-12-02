@@ -33,6 +33,10 @@ function disposeScene(scene: THREE.Scene) {
 
 export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
   const host = useRef<HTMLDivElement>(null);
+  const callbacks = useRef({ onReady, onFailure });
+  useEffect(() => {
+    callbacks.current = { onReady, onFailure };
+  }, [onReady, onFailure]);
   const cameraState = useRef<{
     position: THREE.Vector3;
     quaternion: THREE.Quaternion;
@@ -62,7 +66,8 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
           quaternion: camera.quaternion.clone(),
           zoom: camera.zoom,
         };
-      if (ready) onReady?.(null);
+      renderer?.domElement.removeEventListener('webglcontextlost', contextLost);
+      if (ready) callbacks.current.onReady?.(null);
       disposeScene(scene);
       renderer?.dispose();
       renderer?.forceContextLoss();
@@ -73,11 +78,18 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
       if (failed || disposed) return;
       failed = true;
       cleanup();
-      onFailure?.(error instanceof Error ? error : new Error(String(error)));
+      callbacks.current.onFailure?.(
+        error instanceof Error ? error : new Error(String(error)),
+      );
+    };
+    const contextLost = (event: Event) => {
+      event.preventDefault();
+      report(new Error('Graphics context lost'));
     };
     try {
       const layout = layoutAtlas(view);
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.domElement.addEventListener('webglcontextlost', contextLost);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.domElement.setAttribute('aria-hidden', 'true');
       element.append(renderer.domElement, labels);
@@ -211,6 +223,13 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
           .multiplyScalar(initialFrame.distance);
         activeCamera.lookAt(0, 0, 0);
       }
+      activeCamera.updateMatrixWorld();
+      const depth = -new THREE.Vector3().applyMatrix4(
+        activeCamera.matrixWorldInverse,
+      ).z;
+      if (depth < layout.radius + 0.01) {
+        activeCamera.translateZ(layout.radius + 0.01 - depth);
+      }
       const resize = () => {
         if (failed || disposed) return;
         try {
@@ -218,7 +237,13 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
           const height = element.clientHeight;
           if (!width || !height) return;
           const frame = frameAtlas(layout.radius, width / height);
-          const { left, right, top, bottom, near, far } = frame;
+          const { left, right, top, bottom } = frame;
+          activeCamera.updateMatrixWorld();
+          const depth = -new THREE.Vector3().applyMatrix4(
+            activeCamera.matrixWorldInverse,
+          ).z;
+          const near = Math.max(0.01, depth - layout.radius);
+          const far = Math.max(near + 0.01, depth + layout.radius);
           Object.assign(activeCamera, { left, right, top, bottom, near, far });
           activeCamera.updateProjectionMatrix();
           activeRenderer.setSize(width, height, false);
@@ -240,12 +265,12 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
       resize();
       if (!failed) {
         ready = true;
-        onReady?.(boundary);
+        callbacks.current.onReady?.(boundary);
       }
     } catch (error) {
       report(error);
     }
     return cleanup;
-  }, [view, onReady, onFailure]);
+  }, [view]);
   return <div ref={host} className={styles.scene} data-testid="atlas-scene" />;
 }
