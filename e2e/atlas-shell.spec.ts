@@ -1,0 +1,59 @@
+import { expect, test } from '@playwright/test';
+
+test('canvas selection, index and related links share an inspector and survive context loss', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const canvas = page.getByLabel('Atlas camera', { exact: false });
+  await expect(canvas).toBeVisible();
+  const label = page.getByText('Haven (approx.)', { exact: true });
+  await expect(label).toBeVisible();
+  const box = await label.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.click(box!.x - 8, box!.y + 9);
+  await expect(page.getByRole('heading', { name: 'Haven' })).toBeFocused();
+  await expect(page.getByText('10, 0, 0', { exact: false })).toContainText(
+    'approximate',
+  );
+  await page
+    .getByRole('region', { name: 'Haven' })
+    .getByRole('button', { name: 'Lantern' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Lantern' })).toBeFocused();
+  await expect(page.getByText('Position unknown')).toBeVisible();
+  await page.evaluate(
+    "document.querySelector('canvas').dispatchEvent(new Event('webglcontextlost', { cancelable: true }))",
+  );
+  await expect(page.getByRole('status')).toContainText('Graphics unavailable');
+  await expect(page.getByRole('heading', { name: 'Lantern' })).toBeVisible();
+  await expect(
+    page.getByText('Declared location:', { exact: false }),
+  ).toContainText('Quay');
+  await page.getByLabel('Search the index').fill('Drift');
+  await page.getByRole('button', { name: 'Drift' }).click();
+  await expect(page.getByRole('heading', { name: 'Drift' })).toBeFocused();
+});
+
+test('narrow touch and keyboard index work with reduced motion', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 812 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Drift' }).tap();
+  await expect(page.getByRole('heading', { name: 'Drift' })).toBeFocused();
+  await expect(page.getByText('Position unknown')).toBeVisible();
+  await page.getByLabel('Search the index').fill('Haven');
+  await page.getByRole('button', { name: 'Haven' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Haven' })).toBeFocused();
+  await expect(
+    page.getByText('Declared location:', { exact: false }),
+  ).toContainText('Quay');
+  await context.close();
+});

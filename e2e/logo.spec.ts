@@ -28,7 +28,7 @@ test('standalone SVGs render independently on ivory at natural and small sizes',
   expect(artwork.y + artwork.height).toBeLessThan(296);
   expect(artwork.images).toBe(0);
   expect(artwork.text).toBe(0);
-  await page.goto('/');
+  await page.goto('/planner');
   await page.setContent(
     `<style>body{margin:0;background:#f5f4ef;color:#354248;font:12px Arial}figure{margin:0;padding:40px}img{display:block;width:100%;height:auto}figcaption{letter-spacing:2px;text-transform:uppercase;margin-bottom:16px}#sizes{display:flex;gap:48px;align-items:center}p{margin:12px 0 0}</style><figure><figcaption>Jumpwake · Full Art Deco identity</figcaption><img alt="Jumpwake" src="/brand/jumpwake-full.svg"></figure>`,
   );

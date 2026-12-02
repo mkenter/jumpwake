@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('voyage time exposes unknown geometry and referee actual duration', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/planner');
   await page
     .getByRole('combobox', { name: 'Origin', exact: true })
     .selectOption('aster');

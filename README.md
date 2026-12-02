@@ -4,7 +4,7 @@
 
 **Work in progress · v0.1.0**
 
-Jumpwake is an interstellar route planner for **Classic Traveller (1981)**, built with React and TypeScript. It plots journeys between worlds on a hex chart and works out where a ship can jump, where it can refuel, and what the fuel will cost.
+Jumpwake opens a player-safe atlas and includes an interstellar route planner for **Classic Traveller (1981)**, built with React and TypeScript. It plots journeys between worlds on a hex chart and works out where a ship can jump, where it can refuel, and what the fuel will cost.
 
 The project is under active development and is not a complete Traveller simulation.
 
@@ -49,7 +49,7 @@ Voyage time estimates use CT81 Book 2 pp. 4, 10–11 and Book 3 p. 10: nominal j
 
 **Current boundaries:** planning is limited to one active subsector. Fuel risk, full ship construction, and small-craft fuel ferrying are not modeled.
 
-The player-safe atlas navigator is available as a reusable component for the forthcoming atlas shell. It lays out only positioned claims from an `AtlasView`, treats conflicting positions as unplaced, and supports camera rotation, pan, zoom, focus, reset, and picking by knowledge subject ID. Pointer and touch gestures do not change declared location; the focusable canvas also supports keyboard camera controls. The index and graphics-unavailable interface are not yet integrated into the application. The scene uses schematic scale and does not claim physical distances.
+The default atlas provides a searchable index, inspector, and player-safe navigator. The route planner remains available at `/planner`. It lays out only positioned claims from an `AtlasView`, treats conflicting positions as unplaced, and supports camera rotation, pan, zoom, focus, reset, and picking by knowledge subject ID. Pointer and touch gestures do not change declared location; the focusable canvas also supports keyboard camera controls. If graphics are unavailable, the index and inspector remain usable. The scene uses schematic scale and does not claim physical distances.
 
 ## Run locally
 

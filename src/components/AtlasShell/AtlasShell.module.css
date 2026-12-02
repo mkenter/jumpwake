@@ -1,0 +1,171 @@
+.shell {
+  min-height: 100vh;
+  background: #101b25;
+  color: #e6eef0;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 2rem;
+  border-bottom: 1px solid #40535d;
+}
+.header h1,
+.header p,
+.mapHeader h2,
+.mapHeader p {
+  margin: 0;
+}
+.eyebrow {
+  color: #9bb5bd;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(13rem, 18rem) minmax(20rem, 1fr) minmax(
+      15rem,
+      20rem
+    );
+  min-height: calc(100vh - 6rem);
+}
+.index,
+.inspector {
+  padding: 1.5rem;
+  background: #172733;
+}
+.index {
+  border-right: 1px solid #40535d;
+}
+.inspector {
+  border-left: 1px solid #40535d;
+  overflow-wrap: anywhere;
+}
+.layout h2 {
+  margin-top: 0;
+}
+.index label {
+  display: block;
+  margin-bottom: 0.4rem;
+}
+.index input {
+  width: 100%;
+  padding: 0.65rem;
+  font: inherit;
+  color: #10202a;
+}
+.list {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+}
+.subject {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #40535d;
+  border-radius: 0;
+}
+.shell button {
+  cursor: pointer;
+  background: #223c48;
+  color: #e6eef0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #6b8992;
+  border-radius: 0.25rem;
+}
+.shell button:hover,
+.subject[aria-current] {
+  background: #315967;
+}
+.shell button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.map {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+}
+.mapHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.mapHeader p,
+.hint {
+  color: #abc0c6;
+  font-size: 0.85rem;
+}
+.controls {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.map > div:nth-child(2) {
+  flex: 1;
+  min-height: 24rem;
+  margin-top: 1rem;
+  background: #0b141c;
+  border: 1px solid #40535d;
+}
+.fallback {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 2rem;
+}
+.details {
+  margin: 0;
+}
+.details div {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #40535d;
+}
+.details dt {
+  color: #abc0c6;
+  text-transform: capitalize;
+}
+.details dd {
+  margin: 0;
+}
+.details small {
+  display: block;
+  color: #abc0c6;
+}
+.inspector li {
+  margin-bottom: 0.5rem;
+}
+@media (max-width: 850px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .header {
+    padding: 1rem;
+    flex-wrap: wrap;
+  }
+  .index,
+  .inspector {
+    border: 0;
+    border-bottom: 1px solid #40535d;
+  }
+  .map {
+    min-height: 28rem;
+  }
+}
+
+.legacy {
+  padding: 0.5rem 2rem;
+}
+.legacy a {
+  color: #a5d9da;
+}
+
+.evidence {
+  display: block;
+  color: #abc0c6;
+}

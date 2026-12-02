@@ -4,7 +4,7 @@ for (const width of [1440, 390]) {
   test(`copies the ordered voyage at ${width}px`, async ({ page, context }) => {
     await page.setViewportSize({ width, height: 844 });
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.goto('/');
+    await page.goto('/planner');
     await page.getByRole('combobox', { name: 'Origin' }).selectOption('aster');
     await page
       .getByRole('combobox', { name: 'Destination' })

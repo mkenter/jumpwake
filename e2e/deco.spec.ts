@@ -11,7 +11,7 @@ for (const [width, height] of [
   }, testInfo) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
+    await page.goto('/planner');
     const nav = page.getByRole('navigation', { name: 'Planner navigation' });
     const home = page.getByRole('link', { name: 'Jumpwake home' });
     const manifest = page.getByRole('region', { name: 'Passage manifest' });
@@ -95,7 +95,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion });
-    await page.goto('/');
+    await page.goto('/planner');
     const nav = page.getByRole('navigation', { name: 'Planner navigation' });
     const home = page.getByRole('link', { name: 'Jumpwake home' });
     await home.focus();

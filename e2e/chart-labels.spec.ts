@@ -58,7 +58,7 @@ for (const width of [1440, 1024, 390])
     }, info) => {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.goto('/');
+      await page.goto('/planner');
       await page.getByText('Chart bureau ·').click();
       await page.getByLabel('Load navigation chart').setInputFiles({
         name: `${sample.name}.tab`,
