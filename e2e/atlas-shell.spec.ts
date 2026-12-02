@@ -68,3 +68,44 @@ test('atlas fits around the three-column breakpoint', async ({ page }) => {
     ).toBeLessThanOrEqual(width);
   }
 });
+
+test('legacy URLs and stored planner data leave the atlas unchanged', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const baseline = await page.getByRole('main').innerText();
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'jumpwake.vessel',
+      JSON.stringify({
+        version: 2,
+        ship: {
+          displacementTons: 100,
+          jumpRating: 2,
+          jumpFuelCapacityTons: 27,
+          hasFuelScoops: true,
+          streamlined: true,
+        },
+        state: { initialFuelTons: 13 },
+      }),
+    );
+    localStorage.setItem(
+      'jumpwake.private-drive-catalog.v1',
+      JSON.stringify({
+        version: 1,
+        edition: 'CT81',
+        provenance: 'Legacy',
+        rows: {},
+      }),
+    );
+  });
+  for (const url of [
+    '/planner',
+    '/?passage=invalid',
+    '/planner?passage=invalid',
+  ]) {
+    await page.goto(url);
+    await expect(page.getByLabel('Search the index')).toBeVisible();
+    expect(await page.getByRole('main').innerText()).toBe(baseline);
+  }
+});
