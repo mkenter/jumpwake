@@ -168,6 +168,16 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
       const render = () => {
         if (failed || disposed) return;
         try {
+          activeCamera.updateMatrixWorld();
+          const depth = -new THREE.Vector3().applyMatrix4(
+            activeCamera.matrixWorldInverse,
+          ).z;
+          activeCamera.near = Math.max(0.01, depth - layout.radius);
+          activeCamera.far = Math.max(
+            activeCamera.near + 0.01,
+            depth + layout.radius,
+          );
+          activeCamera.updateProjectionMatrix();
           activeRenderer.render(scene, activeCamera);
           const width = element.clientWidth;
           const height = element.clientHeight;
@@ -238,14 +248,7 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
           if (!width || !height) return;
           const frame = frameAtlas(layout.radius, width / height);
           const { left, right, top, bottom } = frame;
-          activeCamera.updateMatrixWorld();
-          const depth = -new THREE.Vector3().applyMatrix4(
-            activeCamera.matrixWorldInverse,
-          ).z;
-          const near = Math.max(0.01, depth - layout.radius);
-          const far = Math.max(near + 0.01, depth + layout.radius);
-          Object.assign(activeCamera, { left, right, top, bottom, near, far });
-          activeCamera.updateProjectionMatrix();
+          Object.assign(activeCamera, { left, right, top, bottom });
           activeRenderer.setSize(width, height, false);
           render();
         } catch (error) {

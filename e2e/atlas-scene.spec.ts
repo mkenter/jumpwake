@@ -39,6 +39,11 @@ test('renders known geometry with WebGL, resizes and disposes', async ({
   expect(initial.nontransparent).toBeGreaterThan(0);
   expect(initial.error).toBe(0);
   await page.evaluate('window.atlasTest.moveCamera()');
+  const movedDepths = await page.evaluate<number[]>(
+    'window.atlasTest.inspect().depths',
+  );
+  expect(movedDepths.length).toBe(4);
+  for (const depth of movedDepths) expect(Math.abs(depth)).toBeLessThan(1);
   await page.getByRole('button', { name: 'Resize' }).click();
   await expect
     .poll(async () => (await inspect()).width)
