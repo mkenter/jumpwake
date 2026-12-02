@@ -179,7 +179,7 @@
 .inspector li {
   margin-bottom: 0.5rem;
 }
-@media (max-width: 850px) {
+@media (max-width: 880px) {
   .shell {
     padding: 0 16px;
   }

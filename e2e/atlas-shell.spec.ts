@@ -57,3 +57,14 @@ test('narrow touch and keyboard index work with reduced motion', async ({
   ).toContainText('Quay');
   await context.close();
 });
+
+test('atlas fits around the three-column breakpoint', async ({ page }) => {
+  for (const width of [851, 879, 880, 881]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await expect(page.getByLabel('Search the index')).toBeVisible();
+    expect(
+      await page.locator('html').evaluate((element) => element.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+});
