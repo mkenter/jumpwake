@@ -4,7 +4,7 @@
 
 Jumpwake is a player-safe interstellar atlas for Classic Traveller (1981), built with React and TypeScript. The project is under active development.
 
-The starter atlas provides a searchable index, inspector, and navigator. It displays only positioned claims from a player-safe projection, treats conflicting positions as unplaced, and supports camera rotation, pan, zoom, focus, reset, and selection. Pointer and touch gestures do not change the declared location; keyboard controls are available on the focusable canvas. The index and inspector remain usable when graphics are unavailable. Scene scale is schematic and does not claim physical distances.
+The starter atlas provides a searchable index, inspector, and navigator. It displays only positioned claims from a player-safe projection, treats conflicting positions as unplaced, and supports camera rotation, pan, zoom, focus, reset, and selection. Select a known place in the inspector to declare it as the current location, or declare an unlisted label to create a provisional, unplaced reference. Return to the declared place or view the wider atlas with the map controls. Inspection and camera gestures do not change the declaration; keyboard controls are available on the focusable canvas. Declarations last for the current session. The index and inspector remain usable when graphics are unavailable. Scene scale is schematic and does not claim physical distances.
 
 The earlier route planner is retired. Its source remains available in Git history at the `v0.1.0` tag and the reviewed planner snapshot `2ffbc91`.
 

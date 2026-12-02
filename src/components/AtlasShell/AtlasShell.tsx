@@ -1,5 +1,13 @@
-import { useRef, useState } from 'react';
-import type { AtlasView, Claim, KnowledgeId } from '../../engine/atlas';
+import { useMemo, useRef, useState } from 'react';
+import {
+  declareLocation,
+  projectAtlas,
+  type AtlasView,
+  type Claim,
+  type Knowledge,
+  type KnowledgeId,
+  type LocalContext,
+} from '../../engine/atlas';
 import { AtlasNavigator } from '../AtlasNavigator';
 import { JumpwakeLogo } from '../JumpwakeLogo';
 import type { AtlasNavigation } from '../AtlasScene';
@@ -22,22 +30,29 @@ function value(claim: Claim): string {
 }
 
 export function AtlasShell({
-  view,
-  initialLocation,
+  knowledge: initialKnowledge,
+  context,
 }: {
-  view: AtlasView;
-  initialLocation: KnowledgeId;
+  knowledge: Knowledge;
+  context: LocalContext;
 }) {
-  const [selected, setSelected] = useState<KnowledgeId | null>(initialLocation);
+  const [knowledge, setKnowledge] = useState(initialKnowledge);
+  const [declared, setDeclared] = useState(context.initialLocation);
+  const [selected, setSelected] = useState<KnowledgeId | null>(
+    context.initialLocation,
+  );
+  const [newLabel, setNewLabel] = useState('');
+  const view = useMemo(
+    () => projectAtlas(knowledge, context),
+    [knowledge, context],
+  );
   const [query, setQuery] = useState('');
   const [failed, setFailed] = useState(false);
   const navigation = useRef<AtlasNavigation | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const placed = new Set(layoutAtlas(view).bodies.map((body) => body.id));
   const current = view.subjects.find((subject) => subject.id === selected);
-  const location = view.subjects.find(
-    (subject) => subject.id === initialLocation,
-  );
+  const location = view.subjects.find((subject) => subject.id === declared);
   const search = query.trim().toLocaleLowerCase();
   const filtered = view.subjects.filter(
     (subject) =>
@@ -69,6 +84,19 @@ export function AtlasShell({
     setSelected(id);
     heading.current?.focus();
   };
+  const returnToLocation = (id: KnowledgeId) => {
+    setSelected(id);
+    if (placed.has(id)) navigation.current?.focus(id);
+    else navigation.current?.reset();
+    heading.current?.focus();
+  };
+  const declare = (target: { subject: KnowledgeId } | { label: string }) => {
+    const result = declareLocation(knowledge, target);
+    setKnowledge(result.knowledge);
+    setDeclared(result.location);
+    setNewLabel('');
+    returnToLocation(result.location);
+  };
   return (
     <div className={styles.shell}>
       <header className={styles.header}>
@@ -93,6 +121,23 @@ export function AtlasShell({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
+          <form
+            className={styles.declaration}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (newLabel.trim()) declare({ label: newLabel });
+            }}
+          >
+            <label htmlFor="new-location">Declare an unlisted place</label>
+            <input
+              id="new-location"
+              value={newLabel}
+              onChange={(event) => setNewLabel(event.target.value)}
+            />
+            <button type="submit" disabled={!newLabel.trim()}>
+              Declare new place
+            </button>
+          </form>
           <ul className={styles.list}>
             {filtered.map((subject) => (
               <li key={subject.id}>
@@ -112,10 +157,17 @@ export function AtlasShell({
         <section className={styles.map} aria-labelledby="map-title">
           <div className={styles.mapHeader}>
             <div>
-              <h2 id="map-title">Local space</h2>
+              <h2 id="map-title">Atlas</h2>
               <p>Schematic positions based on known reports.</p>
+              <p>
+                Local context: {location ? label(location) : 'Unknown'}
+                {!placed.has(declared) ? ' — position unknown' : ''}
+              </p>
             </div>
             <div className={styles.controls}>
+              <button type="button" onClick={() => returnToLocation(declared)}>
+                Return to declared location
+              </button>
               <button
                 type="button"
                 onClick={() => selected && navigation.current?.focus(selected)}
@@ -128,7 +180,7 @@ export function AtlasShell({
                 onClick={() => navigation.current?.reset()}
                 disabled={failed}
               >
-                Reset camera
+                View wider atlas
               </button>
             </div>
           </div>
@@ -158,6 +210,19 @@ export function AtlasShell({
           </h2>
           {current && (
             <>
+              <button
+                type="button"
+                onClick={() => declare({ subject: current.id })}
+                disabled={current.id === declared}
+              >
+                Set as declared location
+              </button>
+              {current.id === declared && !placed.has(current.id) && (
+                <p>
+                  Declared location has no known position to focus the camera
+                  on.
+                </p>
+              )}
               {current.claims.length === 0 && <p>No details recorded.</p>}
               <dl className={styles.details}>
                 {current.claims.map((claim) => (

@@ -85,6 +85,12 @@
   background: transparent;
   border: 1px solid #c8b18e;
 }
+.declaration {
+  margin-top: 1.5rem;
+}
+.declaration button {
+  margin-top: 0.5rem;
+}
 .list {
   list-style: none;
   margin: 1rem 0;

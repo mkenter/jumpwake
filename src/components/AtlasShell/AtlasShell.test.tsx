@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { STARTER_CONTEXT, STARTER_KNOWLEDGE } from '../../data/starterAtlas';
-import { projectAtlas, type KnowledgeId } from '../../engine/atlas';
+import { type KnowledgeId } from '../../engine/atlas';
 import { AtlasShell } from './AtlasShell';
 
 vi.mock('../AtlasNavigator', () => ({
@@ -22,15 +22,11 @@ vi.mock('../AtlasNavigator', () => ({
     </div>
   ),
 }));
-const view = projectAtlas(STARTER_KNOWLEDGE, STARTER_CONTEXT);
 
 describe('AtlasShell', () => {
   it('provides access to legal notices from the atlas', () => {
     render(
-      <AtlasShell
-        view={view}
-        initialLocation={STARTER_CONTEXT.initialLocation}
-      />,
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
     );
     expect(
       screen.getByRole('link', { name: 'Legal & attribution' }),
@@ -38,10 +34,7 @@ describe('AtlasShell', () => {
   });
   it('shares selection, exposes unplaced details and follows relationships without changing location', () => {
     render(
-      <AtlasShell
-        view={view}
-        initialLocation={STARTER_CONTEXT.initialLocation}
-      />,
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
     );
     fireEvent.click(screen.getByText('Pick world'));
     expect(screen.getByRole('heading', { name: 'Haven' })).toHaveFocus();
@@ -61,10 +54,7 @@ describe('AtlasShell', () => {
   });
   it('keeps selection and search usable after graphics failure', () => {
     render(
-      <AtlasShell
-        view={view}
-        initialLocation={STARTER_CONTEXT.initialLocation}
-      />,
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
     );
     fireEvent.click(screen.getByText('Pick world'));
     fireEvent.click(screen.getByText('Lose graphics'));
@@ -79,5 +69,42 @@ describe('AtlasShell', () => {
     expect(screen.getByRole('heading', { name: 'Drift' })).toHaveFocus();
     expect(screen.getByText('Position unknown')).toBeInTheDocument();
     expect(screen.getByText(/Declared location:/)).toHaveTextContent('Quay');
+  });
+  it('declares selected and unlisted places and returns to the local context', () => {
+    render(
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
+    );
+    fireEvent.click(screen.getByText('Pick world'));
+    expect(screen.getByText(/Declared location:/)).toHaveTextContent('Quay');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Set as declared location' }),
+    );
+    expect(screen.getByText(/Declared location:/)).toHaveTextContent('Haven');
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Known places' })).getByRole(
+        'button',
+        { name: 'Lantern' },
+      ),
+    );
+    expect(screen.getByText(/Declared location:/)).toHaveTextContent('Haven');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Return to declared location' }),
+    );
+    expect(screen.getByRole('heading', { name: 'Haven' })).toHaveFocus();
+    fireEvent.change(screen.getByLabelText('Declare an unlisted place'), {
+      target: { value: 'Veil' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Declare new place' }));
+    expect(screen.getByText(/Declared location:/)).toHaveTextContent('Veil');
+    expect(screen.getByRole('heading', { name: 'Veil' })).toHaveFocus();
+    expect(screen.getByText('Position unknown')).toBeInTheDocument();
+    expect(screen.getByText(/Local context:/)).toHaveTextContent(
+      'Veil — position unknown',
+    );
+    fireEvent.click(screen.getByText('Pick world'));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Return to declared location' }),
+    );
+    expect(screen.getByRole('heading', { name: 'Veil' })).toHaveFocus();
   });
 });
