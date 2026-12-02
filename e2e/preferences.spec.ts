@@ -8,7 +8,7 @@ for (const width of [1440, 1024, 390]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto('/');
+    await page.goto('/planner');
     const origin = page.getByRole('combobox', { name: 'Origin' });
     const destination = page.getByRole('combobox', { name: 'Destination' });
     const status = page.getByRole('status');
@@ -157,7 +157,7 @@ test('touch selection preserves the mobile planner view and vessel', async ({
     reducedMotion: 'reduce',
   });
   const page = await context.newPage();
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByRole('button', { name: 'Plan a journey', exact: true }).tap();
   await page.getByRole('radio', { name: /^Fewest jumps/ }).tap();
   await page

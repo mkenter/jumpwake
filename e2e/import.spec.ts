@@ -12,7 +12,7 @@ for (const width of [1440, 1024, 390]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto('/');
+    await page.goto('/planner');
     await page.getByText('Chart bureau ·').click();
     const input = page.getByLabel('Load navigation chart');
     for (const count of [3, 24, 80]) {
@@ -98,7 +98,7 @@ for (const width of [1440, 1024, 390]) {
 test('imported ship eligibility, comparison, manifest, unreachable and touch inspection', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByText('Chart bureau ·').click();
   const data =
     header +
@@ -152,7 +152,7 @@ test('imported ship eligibility, comparison, manifest, unreachable and touch ins
 test('restores the selected imported subsector after reload and can forget it', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByText('Chart bureau ·').click();
   await page.getByLabel('Load navigation chart').setInputFiles({
     name: 'sector.tab',
@@ -184,7 +184,7 @@ test('restores the selected imported subsector after reload and can forget it', 
 test('imports a dropped chart and preserves it when a drop is invalid', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByText('Chart bureau', { exact: false }).first().click();
   const dropZone = page
     .getByText('Drop a T5 Tab Delimited chart here, or choose a file.')
@@ -224,7 +224,7 @@ test('imports a dropped chart and preserves it when a drop is invalid', async ({
 test('inspection distinguishes unknown fuel and advisory zones', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByText('Chart bureau ·').click();
   await page.getByLabel('Load navigation chart').setInputFiles({
     name: 'unknown.tab',
@@ -251,7 +251,7 @@ test('inspection distinguishes unknown fuel and advisory zones', async ({
 for (const width of [1200, 390]) {
   test(`imported profile and actions at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto('/');
+    await page.goto('/planner');
     await page.getByText('Chart bureau ·').click();
     await page.getByLabel('Load navigation chart').setInputFiles({
       name: 'profile.tab',

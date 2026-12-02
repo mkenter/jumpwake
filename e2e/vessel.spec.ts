@@ -8,7 +8,7 @@ for (const width of [1440, 1280, 1024, 390]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto('/');
+    await page.goto('/planner');
     const origin = page.getByRole('combobox', { name: 'Origin' });
     const destination = page.getByRole('combobox', { name: 'Destination' });
     await origin.selectOption('aster');
@@ -108,7 +108,7 @@ test('touch draft cancellation, applied persistence and safe restoration', async
     hasTouch: true,
   });
   const page = await context.newPage();
-  await page.goto('/');
+  await page.goto('/planner');
   const edit = page.getByRole('button', { name: 'Edit particulars' });
   await edit.tap();
   await page.getByRole('spinbutton', { name: 'Displacement' }).fill('100');
@@ -153,7 +153,7 @@ test('normal-motion reveal and sticky navigation retain focus and scroll', async
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByRole('link', { name: 'Passage', exact: true }).click();
   await expect(page.getByRole('navigation')).toHaveAttribute(
     'data-condensed',
@@ -177,7 +177,7 @@ test('operational particulars control routing and survive reload', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/');
+  await page.goto('/planner');
   const expectSummaryRow = async () => {
     const positions = await page
       .getByRole('heading', { name: 'Vessel particulars' })
@@ -229,7 +229,7 @@ test('operational particulars control routing and survive reload', async ({
 test('operational vessel uses shared fuel for jump and plant and survives reload', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByRole('button', { name: 'Edit particulars' }).click();
   await page.getByLabel('Assess operational particulars').check();
   await page.getByLabel('Jump drive letter').fill('A');
@@ -260,7 +260,7 @@ test('operational vessel uses shared fuel for jump and plant and survives reload
 test('fuel grade policies persist and appear in the voyage', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByRole('button', { name: 'Edit particulars' }).click();
   await page.getByLabel('Starting fuel grade').selectOption('refined');
   await page
@@ -286,7 +286,7 @@ test('fuel grade policies persist and appear in the voyage', async ({
 });
 
 test('persists referee wilderness timing in the voyage', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByRole('combobox', { name: 'Origin' }).selectOption('aster');
   await page
     .getByRole('combobox', { name: 'Destination' })

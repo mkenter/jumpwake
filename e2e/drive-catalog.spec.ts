@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 test('local catalog changes the assessment and survives reload and removal', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByText('Operational vessel reference').click();
   await page.getByLabel('Hull tons').fill('300');
   await expect(page.getByText(/Assessment: incomplete/)).toBeVisible();

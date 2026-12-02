@@ -6,7 +6,7 @@ for (const source of ['chart', 'manifest'] as const) {
   }, testInfo) => {
     await page.setViewportSize({ width: 960, height: 800 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
+    await page.goto('/planner');
     const origin = page.getByRole('combobox', { name: 'Origin' });
     const destination = page.getByRole('combobox', { name: 'Destination' });
     await origin.selectOption('aster');

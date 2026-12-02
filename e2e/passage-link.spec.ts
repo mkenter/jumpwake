@@ -9,7 +9,7 @@ test('shares bundled and imported passages across independent contexts', async (
   context,
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByLabel('Origin').selectOption('aster');
   await page.getByLabel('Destination').selectOption('cinder');
   await page.getByRole('radio', { name: /^Fewest jumps/ }).check();
@@ -30,7 +30,7 @@ test('shares bundled and imported passages across independent contexts', async (
   );
   const recipient = await browser.newContext();
   const other = await recipient.newPage();
-  await other.goto('/');
+  await other.goto('/planner');
   const savedVessel = JSON.stringify({
     version: 1,
     ship: {
@@ -127,7 +127,7 @@ test('shares operational particulars and referee overrides without catalog data'
   browser,
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/');
+  await page.goto('/planner');
   const design = {
     displacementTons: 100,
     jumpDrive: 'A',

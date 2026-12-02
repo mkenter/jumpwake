@@ -55,7 +55,7 @@ for (const [width, height] of [
     page.on('console', (message) => {
       if (message.type() === 'error') errors.push(message.text());
     });
-    await page.goto('/');
+    await page.goto('/planner');
     const origin = page.getByRole('combobox', { name: 'Origin' });
     const destination = page.getByRole('combobox', { name: 'Destination' });
     const status = page.getByRole('status');
@@ -357,7 +357,7 @@ test('touch inspection, endpoint actions and responsive state retention', async 
     hasTouch: true,
   });
   const page = await context.newPage();
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByRole('button', { name: 'Plan a journey', exact: true }).tap();
   const world = page.getByRole('button', {
     name: 'Inspect Drift Lantern, 0202',
@@ -400,7 +400,7 @@ test('touch inspection, endpoint actions and responsive state retention', async 
 });
 
 test('repairs an infeasible specified itinerary', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByRole('combobox', { name: 'Origin' }).selectOption('aster');
   await page
     .getByRole('combobox', { name: 'Destination' })
@@ -425,7 +425,7 @@ for (const width of [390, 1440]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto('/');
+    await page.goto('/planner');
     const chart = page.locator('#passage-chart');
     const choose = async (name: string, action: string) => {
       const world = chart.getByRole('button', {
@@ -475,7 +475,7 @@ test('desktop inspection remains visible and manifest selections restore focus',
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByRole('combobox', { name: 'Origin' }).selectOption('aster');
   await page
     .getByRole('combobox', { name: 'Destination' })
@@ -507,7 +507,7 @@ test('switching desktop worlds resets inspector scroll without moving the page',
 }) => {
   await page.setViewportSize({ width: 1440, height: 400 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/planner');
   await page.getByText('Chart bureau ·').click();
   const remark = 'Long observation '.repeat(40);
   await page.getByLabel('Load navigation chart').setInputFiles({
@@ -551,7 +551,7 @@ for (const width of [1024, 1440]) {
   }) => {
     await page.setViewportSize({ width, height: 700 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/');
+    await page.goto('/planner');
     const world = page.getByRole('button', { name: /^Inspect Last Ember,/ });
     await world.scrollIntoViewIfNeeded();
     const nav = page.getByRole('navigation', { name: 'Planner navigation' });
@@ -575,7 +575,7 @@ for (const width of [1024, 1440]) {
 }
 
 test('swaps endpoints using the keyboard', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/planner');
   const origin = page.getByRole('combobox', { name: 'Origin' });
   const destination = page.getByRole('combobox', { name: 'Destination' });
   const swap = page.getByRole('button', { name: 'Swap endpoints' });
