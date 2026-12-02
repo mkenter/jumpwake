@@ -1,8 +1,20 @@
 import react from '@vitejs/plugin-react';
+import { resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
+  build:
+    process.env.ATLAS_SCENE_TEST === '1'
+      ? {
+          rollupOptions: {
+            input: {
+              main: resolve('index.html'),
+              atlasFixture: resolve('e2e/atlas-scene-fixture/index.html'),
+            },
+          },
+        }
+      : {},
   test: {
     projects: [
       {
