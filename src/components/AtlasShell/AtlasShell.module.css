@@ -1,27 +1,46 @@
 .shell {
   min-height: 100vh;
-  background: #101b25;
-  color: #e6eef0;
+  padding: 0 max(32px, calc((100vw - 1680px) / 2));
+  background: var(--color-background);
+  color: var(--color-text);
 }
 .header {
+  display: grid;
+  justify-items: center;
+  padding: 24px 0 22px;
+}
+.logo {
+  width: 440px;
+  max-width: 100%;
+}
+.header h1 {
+  margin: 8px 0 0;
+  font:
+    500 44px/1.15 Baskerville,
+    'Times New Roman',
+    serif;
+  letter-spacing: 0.23em;
+  padding-left: 0.23em;
+}
+.subtitle {
+  margin: 9px 0 0;
+  font-size: 10px;
+  letter-spacing: 0.42em;
+}
+.legacy {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
-  padding: 1rem 2rem;
-  border-bottom: 1px solid #40535d;
+  min-height: 60px;
+  border-top: 1px solid #dcd6c9;
+  border-bottom: 3px double #c8b18e;
 }
-.header h1,
-.header p,
-.mapHeader h2,
-.mapHeader p {
-  margin: 0;
+.legacy span {
+  margin-right: auto;
 }
-.eyebrow {
-  color: #9bb5bd;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+.legacy a {
+  color: var(--color-accent);
 }
 .layout {
   display: grid;
@@ -29,22 +48,30 @@
       15rem,
       20rem
     );
-  min-height: calc(100vh - 6rem);
+  gap: 1.5rem;
+  padding: 24px 0;
 }
 .index,
 .inspector {
   padding: 1.5rem;
-  background: #172733;
-}
-.index {
-  border-right: 1px solid #40535d;
+  border: 1px solid #dcd6c9;
+  border-top: 3px double #c8b18e;
+  border-radius: 12px 0 12px 0;
 }
 .inspector {
-  border-left: 1px solid #40535d;
   overflow-wrap: anywhere;
 }
 .layout h2 {
   margin-top: 0;
+  font:
+    500 1.5rem Georgia,
+    serif;
+}
+.eyebrow {
+  color: var(--color-accent);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
 }
 .index label {
   display: block;
@@ -54,41 +81,46 @@
   width: 100%;
   padding: 0.65rem;
   font: inherit;
-  color: #10202a;
+  color: inherit;
+  background: transparent;
+  border: 1px solid #c8b18e;
 }
 .list {
   list-style: none;
   margin: 1rem 0;
   padding: 0;
 }
-.subject {
-  width: 100%;
-  text-align: left;
-  border: 0;
-  border-bottom: 1px solid #40535d;
-  border-radius: 0;
-}
 .shell button {
   cursor: pointer;
-  background: #223c48;
-  color: #e6eef0;
+  background: transparent;
+  color: inherit;
   padding: 0.6rem 0.8rem;
-  border: 1px solid #6b8992;
-  border-radius: 0.25rem;
+  border: 1px solid #c8b18e;
+  font: inherit;
 }
 .shell button:hover,
 .subject[aria-current] {
-  background: #315967;
+  background: #e9e3da;
+  color: var(--color-accent);
 }
 .shell button:disabled {
   opacity: 0.5;
   cursor: default;
 }
+.shell :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.shell .subject {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #dcd6c9;
+}
 .map {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 1.5rem;
 }
 .mapHeader {
   display: flex;
@@ -96,9 +128,15 @@
   gap: 1rem;
   flex-wrap: wrap;
 }
+.mapHeader h2,
+.mapHeader p {
+  margin: 0;
+}
 .mapHeader p,
-.hint {
-  color: #abc0c6;
+.hint,
+.details small,
+.evidence {
+  color: #606c70;
   font-size: 0.85rem;
 }
 .controls {
@@ -111,61 +149,57 @@
   min-height: 24rem;
   margin-top: 1rem;
   background: #0b141c;
-  border: 1px solid #40535d;
+  border: 1px solid #c8b18e;
 }
 .fallback {
   display: grid;
   place-content: center;
   text-align: center;
   padding: 2rem;
+  color: #e6eef0;
 }
 .details {
   margin: 0;
 }
 .details div {
   padding: 0.75rem 0;
-  border-bottom: 1px solid #40535d;
+  border-bottom: 1px solid #dcd6c9;
 }
 .details dt {
-  color: #abc0c6;
+  color: #606c70;
   text-transform: capitalize;
 }
 .details dd {
   margin: 0;
 }
-.details small {
+.details small,
+.evidence {
   display: block;
-  color: #abc0c6;
 }
 .inspector li {
   margin-bottom: 0.5rem;
 }
 @media (max-width: 850px) {
+  .shell {
+    padding: 0 16px;
+  }
+  .header h1 {
+    font-size: 32px;
+  }
+  .logo {
+    width: min(320px, 100%);
+  }
+  .legacy {
+    flex-wrap: wrap;
+    padding: 0.75rem 0;
+  }
+  .legacy span {
+    flex-basis: 100%;
+  }
   .layout {
     grid-template-columns: 1fr;
-  }
-  .header {
-    padding: 1rem;
-    flex-wrap: wrap;
-  }
-  .index,
-  .inspector {
-    border: 0;
-    border-bottom: 1px solid #40535d;
   }
   .map {
     min-height: 28rem;
   }
-}
-
-.legacy {
-  padding: 0.5rem 2rem;
-}
-.legacy a {
-  color: #a5d9da;
-}
-
-.evidence {
-  display: block;
-  color: #abc0c6;
 }

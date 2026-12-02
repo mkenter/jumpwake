@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { AtlasView, Claim, KnowledgeId } from '../../engine/atlas';
 import { AtlasNavigator } from '../AtlasNavigator';
+import { JumpwakeLogo } from '../JumpwakeLogo';
 import type { AtlasNavigation } from '../AtlasScene';
 import { layoutAtlas } from '../AtlasScene/layout';
 import styles from './AtlasShell.module.css';
@@ -71,16 +72,15 @@ export function AtlasShell({
   return (
     <div className={styles.shell}>
       <header className={styles.header}>
-        <div>
-          <p className={styles.eyebrow}>Jumpwake navigation service</p>
-          <h1>Atlas</h1>
-        </div>
-        <p>
-          Declared location:{' '}
-          <strong>{location ? label(location) : 'Unknown'}</strong>
-        </p>
+        <JumpwakeLogo decorative className={styles.logo} />
+        <h1>JUMPWAKE</h1>
+        <p className={styles.subtitle}>NAVIGATION SERVICE</p>
       </header>
       <nav className={styles.legacy}>
+        <span>
+          Atlas · Declared location:{' '}
+          <strong>{location ? label(location) : 'Unknown'}</strong>
+        </span>
         <a href="/planner">Open route planner</a>
         {' · '}
         <a href="/legal.html">Legal &amp; attribution</a>
