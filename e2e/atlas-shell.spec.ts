@@ -117,6 +117,13 @@ test('declarations, inspection and camera browsing keep local context independen
   const declared = page.getByText('Declared location:', { exact: false });
   const index = page.getByRole('region', { name: 'Known places' });
   const canvas = page.getByLabel('Atlas camera', { exact: false });
+  const centerOffset = async () => {
+    const label = page.getByText('Haven (approx.)', { exact: true });
+    return label.evaluate((element) => ({
+      x: parseFloat(element.style.left),
+      y: parseFloat(element.style.top),
+    }));
+  };
   await index.getByRole('button', { name: 'Haven' }).click();
   await expect(declared).toContainText('Quay');
   await page.getByRole('button', { name: 'Set as declared location' }).click();
@@ -125,13 +132,11 @@ test('declarations, inspection and camera browsing keep local context independen
     page.getByText('Local context:', { exact: false }),
   ).toContainText('Haven');
 
-  const centerOffset = async () => {
-    const label = page.getByText('Haven (approx.)', { exact: true });
-    return label.evaluate((element) => ({
-      x: parseFloat(element.style.left),
-      y: parseFloat(element.style.top),
-    }));
-  };
+  await page.getByRole('button', { name: 'View wider atlas' }).click();
+  const overview = await centerOffset();
+  await page
+    .getByRole('button', { name: 'Return to declared location' })
+    .click();
   const focused = await centerOffset();
   await canvas.focus();
   await page.keyboard.press('Shift+ArrowRight');
@@ -149,6 +154,10 @@ test('declarations, inspection and camera browsing keep local context independen
   expect(returned.x).toBeCloseTo(focused.x, 2);
   expect(returned.y).toBeCloseTo(focused.y, 2);
   await page.getByRole('button', { name: 'View wider atlas' }).click();
+  const wider = await centerOffset();
+  expect(wider.x).toBeCloseTo(overview.x, 2);
+  expect(wider.y).toBeCloseTo(overview.y, 2);
+  expect(wider).not.toEqual(returned);
   await expect(declared).toContainText('Haven');
 
   await index.getByRole('button', { name: 'Lantern' }).click();
