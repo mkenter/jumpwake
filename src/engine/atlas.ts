@@ -31,7 +31,7 @@ export interface Observation {
 }
 export interface Disclosure {
   id: KnowledgeId;
-  objective: ObjectiveId;
+  objective?: ObjectiveId;
 }
 export interface Relationship {
   from: KnowledgeId;
@@ -47,6 +47,7 @@ export interface Knowledge {
   relationships: readonly Relationship[];
 }
 export interface LocalContext {
+  initialLocation: KnowledgeId;
   allowedClaims: readonly Claim[];
 }
 export interface AtlasView {
@@ -61,7 +62,7 @@ export function acquireKnowledge(
   knowledge: Knowledge,
   change: Partial<Knowledge>,
 ): Knowledge {
-  return {
+  const combined: Knowledge = {
     subjects: [...knowledge.subjects, ...(change.subjects ?? [])],
     sources: [...knowledge.sources, ...(change.sources ?? [])],
     observations: [...knowledge.observations, ...(change.observations ?? [])],
@@ -71,6 +72,67 @@ export function acquireKnowledge(
       ...(change.relationships ?? []),
     ],
   };
+  validateKnowledge(combined);
+  return combined;
+}
+
+/** Validate the complete result before returning it; failed changes leave the input intact. */
+function validateKnowledge(knowledge: Knowledge): void {
+  const ids = (
+    items: readonly { id: string }[],
+    label: string,
+  ): Set<string> => {
+    const result = new Set<string>();
+    for (const { id } of items) {
+      if (typeof id !== 'string' || !id.trim() || result.has(id)) {
+        throw new Error(`Invalid or duplicate ${label} identifier: ${id}`);
+      }
+      result.add(id);
+    }
+    return result;
+  };
+  const subjects = ids(knowledge.subjects, 'subject');
+  const sources = ids(knowledge.sources, 'source');
+  const observations = ids(knowledge.observations, 'observation');
+  ids(knowledge.claims, 'claim');
+  for (const observation of knowledge.observations) {
+    if (!sources.has(observation.source))
+      throw new Error('Unknown observation source');
+  }
+  const validateEvidence = (evidence: readonly string[]) => {
+    if (
+      !Array.isArray(evidence) ||
+      evidence.some((id) => !observations.has(id))
+    ) {
+      throw new Error('Unknown evidence observation');
+    }
+  };
+  for (const claim of knowledge.claims) {
+    if (!subjects.has(claim.subject)) throw new Error('Unknown claim subject');
+    if (claim.precision !== 'exact' && claim.precision !== 'approximate')
+      throw new Error('Invalid claim precision');
+    const value = claim.value;
+    if (claim.field === 'position') {
+      if (
+        !Array.isArray(value) ||
+        value.length !== 3 ||
+        !value.every((n) => typeof n === 'number' && Number.isFinite(n))
+      )
+        throw new Error('Invalid position claim');
+    } else if (
+      (claim.field !== 'name' && claim.field !== 'kind') ||
+      typeof value !== 'string' ||
+      !value.trim()
+    ) {
+      throw new Error('Invalid claim value');
+    }
+    validateEvidence(claim.evidence);
+  }
+  for (const relationship of knowledge.relationships) {
+    if (!subjects.has(relationship.from) || !subjects.has(relationship.to))
+      throw new Error('Unknown relationship subject');
+    validateEvidence(relationship.evidence);
+  }
 }
 
 /** Projection deliberately never reads objective facts. Local claims must be explicitly allowed. */

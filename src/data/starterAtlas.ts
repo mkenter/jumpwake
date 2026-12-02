@@ -82,6 +82,14 @@ export const STARTER_KNOWLEDGE: Knowledge = {
       evidence: ['survey-record'],
     },
     {
+      id: 'position-station',
+      subject: known('station'),
+      field: 'position',
+      value: [10, 1, 0],
+      precision: 'exact',
+      evidence: ['survey-record'],
+    },
+    {
       id: 'position-world',
       subject: known('world'),
       field: 'position',
@@ -99,4 +107,7 @@ export const STARTER_KNOWLEDGE: Knowledge = {
     },
   ],
 };
-export const STARTER_CONTEXT: LocalContext = { allowedClaims: [] };
+export const STARTER_CONTEXT: LocalContext = {
+  initialLocation: known('station'),
+  allowedClaims: [],
+};
