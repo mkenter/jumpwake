@@ -82,6 +82,8 @@ export function AtlasShell({
       </header>
       <nav className={styles.legacy}>
         <a href="/planner">Open route planner</a>
+        {' · '}
+        <a href="/legal.html">Legal &amp; attribution</a>
       </nav>
       <main className={styles.layout}>
         <section className={styles.index} aria-labelledby="index-title">

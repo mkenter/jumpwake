@@ -25,6 +25,17 @@ vi.mock('../AtlasNavigator', () => ({
 const view = projectAtlas(STARTER_KNOWLEDGE, STARTER_CONTEXT);
 
 describe('AtlasShell', () => {
+  it('provides access to legal notices from the atlas', () => {
+    render(
+      <AtlasShell
+        view={view}
+        initialLocation={STARTER_CONTEXT.initialLocation}
+      />,
+    );
+    expect(
+      screen.getByRole('link', { name: 'Legal & attribution' }),
+    ).toHaveAttribute('href', '/legal.html');
+  });
   it('shares selection, exposes unplaced details and follows relationships without changing location', () => {
     render(
       <AtlasShell
