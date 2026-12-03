@@ -12,9 +12,9 @@ test('canvas selection, index and related links share an inspector and survive c
   expect(box).not.toBeNull();
   await page.mouse.click(box!.x - 8, box!.y + 9);
   await expect(page.getByRole('heading', { name: 'Haven' })).toBeFocused();
-  await expect(page.getByText('10, 0, 0', { exact: false })).toContainText(
-    'approximate',
-  );
+  await expect(
+    page.getByText('10, 0, 0', { exact: false }).first(),
+  ).toContainText('approximate');
   await page
     .getByRole('region', { name: 'Haven' })
     .getByRole('button', { name: 'Lantern' })
@@ -187,4 +187,101 @@ test('declarations, inspection and camera browsing keep local context independen
     .getByRole('button', { name: 'Return to declared location' })
     .click();
   await expect(page.getByRole('heading', { name: 'Veil' })).toBeFocused();
+});
+
+test('reports and conflicting evidence can be recorded and inspected without the map', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByText('Record a report', { exact: true }).click();
+  await page.getByRole('button', { name: 'Record report' }).click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'Enter the original report.',
+  );
+  await page
+    .getByRole('combobox', { name: 'Subject', exact: true })
+    .selectOption({ label: 'Haven' });
+  await page.getByLabel('Source description').fill('Broker');
+  await page
+    .getByLabel('Original report')
+    .fill('The broker asks 1200 credits.');
+  await page.getByLabel('Date (optional)').fill('1105-032');
+  await page.getByLabel('Structured assertion').selectOption('property');
+  await page.getByLabel('Property', { exact: true }).fill('settlement price');
+  await page.getByLabel('Value type').selectOption('number');
+  await page.getByLabel('Value', { exact: true }).fill('1200');
+  await page.getByRole('button', { name: 'Record report' }).click();
+  let evidence = page.getByRole('region', { name: 'Reports and evidence' });
+  await expect(
+    evidence.getByText('The broker asks 1200 credits.'),
+  ).toBeVisible();
+  await expect(
+    evidence.getByText('Source: Broker (secondhand) · Date: 1105-032'),
+  ).toBeVisible();
+
+  await page
+    .getByRole('combobox', { name: 'Subject', exact: true })
+    .selectOption({ label: 'Haven' });
+  await page.getByLabel('Source description').fill('Pilot');
+  await page.getByLabel('Source type').selectOption('firsthand');
+  await page.getByLabel('Original report').fill('I saw Haven at 12, 2, 0.');
+  await page.getByLabel('Structured assertion').selectOption('position');
+  await page.getByLabel('Precision').selectOption('approximate');
+  for (const [axis, value] of [
+    ['X', '12'],
+    ['Y', '2'],
+    ['Z', '0'],
+  ] as const)
+    await page.getByLabel(axis, { exact: true }).fill(value);
+  await page.getByLabel('Evidence link').selectOption('correction');
+  await page.getByLabel('Link to').selectOption('position-world');
+  await page.getByRole('button', { name: 'Record report' }).click();
+  evidence = page.getByRole('region', { name: 'Reports and evidence' });
+  await expect(evidence.getByText('I saw Haven at 12, 2, 0.')).toBeVisible();
+  await expect(evidence.getByText('Source: Pilot (firsthand)')).toBeVisible();
+  await expect(
+    evidence.getByText('Corrects position: 10, 0, 0 (approximate)'),
+  ).toBeVisible();
+  await expect(
+    evidence.getByText('Published survey', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    evidence.getByText('The broker asks 1200 credits.'),
+  ).toBeVisible();
+
+  await page.getByLabel('New subject name').fill('Haven');
+  await page.getByLabel('Source description').fill('Survey crew');
+  await page.getByLabel('Source type').selectOption('survey');
+  await page
+    .getByLabel('Original report')
+    .fill('A different Haven is at 20, 1, 0.');
+  await page.getByLabel('Structured assertion').selectOption('position');
+  for (const [axis, value] of [
+    ['X', '20'],
+    ['Y', '1'],
+    ['Z', '0'],
+  ] as const)
+    await page.getByLabel(axis, { exact: true }).fill(value);
+  await page.getByRole('button', { name: 'Record report' }).click();
+  await expect(page.getByRole('heading', { name: 'Haven (2)' })).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Reports and evidence' })
+      .getByText('Source: Survey crew (survey)'),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Declared location:', { exact: false }),
+  ).toContainText('Quay');
+  await page
+    .getByRole('region', { name: 'Known places' })
+    .getByRole('button', { name: 'Haven (1)' })
+    .click();
+  evidence = page.getByRole('region', { name: 'Reports and evidence' });
+  await expect(
+    evidence.getByText('The broker asks 1200 credits.'),
+  ).toBeVisible();
+  await expect(evidence.getByText('I saw Haven at 12, 2, 0.')).toBeVisible();
+  await expect(
+    evidence.getByText('A different Haven is at 20, 1, 0.'),
+  ).toHaveCount(0);
 });

@@ -49,7 +49,7 @@ describe('AtlasShell', () => {
     );
     fireEvent.click(screen.getByText('Pick world'));
     expect(screen.getByRole('heading', { name: 'Haven' })).toHaveFocus();
-    expect(screen.getByText(/10, 0, 0/)).toHaveTextContent('approximate');
+    expect(screen.getAllByText(/10, 0, 0/)[0]).toHaveTextContent('approximate');
     fireEvent.click(
       within(screen.getByRole('region', { name: 'Known places' })).getByRole(
         'button',
@@ -157,7 +157,7 @@ describe('AtlasShell', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Set as declared location' }),
     );
-    expect(screen.getByText(/Seen on arrival/)).toHaveTextContent(
+    expect(screen.getAllByText(/Seen on arrival/)[0]).toHaveTextContent(
       'Direct observation',
     );
     fireEvent.click(
@@ -170,11 +170,11 @@ describe('AtlasShell', () => {
       screen.getByRole('button', { name: 'Set as declared location' }),
     );
     fireEvent.click(screen.getByText('Pick world'));
-    expect(screen.getByText(/Seen on arrival/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Seen on arrival/)[0]).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('button', { name: 'Set as declared location' }),
     );
-    expect(screen.getAllByText(/Seen on arrival/)).toHaveLength(1);
+    expect(screen.getAllByText(/Seen on arrival/)).toHaveLength(2);
   });
   it('focuses a location positioned by its declaration observation', () => {
     navigation.focus.mockClear();
@@ -215,5 +215,231 @@ describe('AtlasShell', () => {
     );
     expect(navigation.focus).toHaveBeenCalledWith(moon);
     expect(navigation.reset).not.toHaveBeenCalled();
+  });
+});
+
+describe('report entry and evidence', () => {
+  it('validates without changing knowledge and preserves a corrected report with its source', () => {
+    render(
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
+    );
+    fireEvent.click(screen.getByText('Record a report'));
+    fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter the original report',
+    );
+    expect(screen.getByRole('heading', { name: 'Quay' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Subject'), {
+      target: { value: 'world' },
+    });
+    fireEvent.change(screen.getByLabelText('Source description'), {
+      target: { value: 'A contact' },
+    });
+    fireEvent.change(screen.getByLabelText('Original report'), {
+      target: { value: '  They asked 1200.\nFirm price.  ' },
+    });
+    fireEvent.change(screen.getByLabelText('Date (optional)'), {
+      target: { value: '1105-032' },
+    });
+    fireEvent.change(screen.getByLabelText('Structured assertion'), {
+      target: { value: 'property' },
+    });
+    fireEvent.change(screen.getByLabelText('Property'), {
+      target: { value: 'settlement price' },
+    });
+    fireEvent.change(screen.getByLabelText('Value type'), {
+      target: { value: 'number' },
+    });
+    fireEvent.change(screen.getByLabelText('Value', { exact: true }), {
+      target: { value: '1200' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Report recorded');
+    let evidence = within(
+      screen.getByRole('region', { name: 'Reports and evidence' }),
+    );
+    expect(evidence.getByText(/They asked 1200/).textContent).toBe(
+      '  They asked 1200.\nFirm price.  ',
+    );
+    expect(evidence.getByText(/Source: A contact/)).toHaveTextContent(
+      'secondhand',
+    );
+    expect(evidence.getByText(/Source: A contact/)).toHaveTextContent(
+      '1105-032',
+    );
+    fireEvent.change(screen.getByLabelText('Subject'), {
+      target: { value: 'world' },
+    });
+    fireEvent.change(screen.getByLabelText('Source description'), {
+      target: { value: 'Survey crew' },
+    });
+    fireEvent.change(screen.getByLabelText('Source type'), {
+      target: { value: 'survey' },
+    });
+    fireEvent.change(screen.getByLabelText('Original report'), {
+      target: { value: 'The price is 900.' },
+    });
+    fireEvent.change(screen.getByLabelText('Structured assertion'), {
+      target: { value: 'property' },
+    });
+    fireEvent.change(screen.getByLabelText('Property'), {
+      target: { value: 'settlement price' },
+    });
+    fireEvent.change(screen.getByLabelText('Value type'), {
+      target: { value: 'number' },
+    });
+    fireEvent.change(screen.getByLabelText('Value', { exact: true }), {
+      target: { value: '900' },
+    });
+    fireEvent.change(screen.getByLabelText('Evidence link'), {
+      target: { value: 'correction' },
+    });
+    const target = screen.getByLabelText('Link to') as HTMLSelectElement;
+    fireEvent.change(target, { target: { value: target.options[1]!.value } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    evidence = within(
+      screen.getByRole('region', { name: 'Reports and evidence' }),
+    );
+    expect(
+      evidence.getByText(/They asked 1200/, { selector: 'p' }),
+    ).toBeInTheDocument();
+    expect(evidence.getByText('The price is 900.')).toBeInTheDocument();
+    expect(
+      evidence.getByText(/Corrects settlement price: 1200/),
+    ).toBeInTheDocument();
+    expect(evidence.getByText(/Source: Survey crew/)).toHaveTextContent(
+      'survey',
+    );
+    expect(screen.getByText(/Declared location:/)).toHaveTextContent('Quay');
+  });
+
+  it('creates a distinct provisional namesake with an unknown position and an explicit identity link', () => {
+    render(
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
+    );
+    fireEvent.click(screen.getByText('Record a report'));
+    fireEvent.change(screen.getByLabelText('New subject name'), {
+      target: { value: 'Haven' },
+    });
+    fireEvent.change(screen.getByLabelText('Source description'), {
+      target: { value: 'My sighting' },
+    });
+    fireEvent.change(screen.getByLabelText('Source type'), {
+      target: { value: 'firsthand' },
+    });
+    fireEvent.change(screen.getByLabelText('Original report'), {
+      target: { value: 'Another Haven, position unknown.' },
+    });
+    fireEvent.change(screen.getByLabelText('Structured assertion'), {
+      target: { value: 'position' },
+    });
+    fireEvent.change(screen.getByLabelText('Precision'), {
+      target: { value: 'unknown' },
+    });
+    fireEvent.change(screen.getByLabelText('Evidence link'), {
+      target: { value: 'identity' },
+    });
+    fireEvent.change(screen.getByLabelText('Link to'), {
+      target: { value: 'world' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    expect(
+      screen.getByRole('heading', { name: 'Haven (2)' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Haven (1)' }),
+    ).toBeInTheDocument();
+    const evidence = within(
+      screen.getByRole('region', { name: 'Reports and evidence' }),
+    );
+    expect(evidence.getByText(/Source: My sighting/)).toHaveTextContent(
+      'firsthand',
+    );
+    expect(evidence.getByText('position: Unknown')).toBeInTheDocument();
+    expect(
+      evidence.getByText('Possible identity: Haven (1)'),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('evidence link validation', () => {
+  it('rejects a false corroboration atomically and accepts it when values match', () => {
+    render(
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
+    );
+    fireEvent.click(screen.getByText('Record a report'));
+    fireEvent.change(screen.getByLabelText('Subject'), {
+      target: { value: 'world' },
+    });
+    fireEvent.change(screen.getByLabelText('Source description'), {
+      target: { value: 'Survey' },
+    });
+    fireEvent.change(screen.getByLabelText('Original report'), {
+      target: { value: 'Survey position.' },
+    });
+    fireEvent.change(screen.getByLabelText('Structured assertion'), {
+      target: { value: 'position' },
+    });
+    for (const [axis, coordinate] of [
+      ['X', '11'],
+      ['Y', '0'],
+      ['Z', '0'],
+    ])
+      fireEvent.change(screen.getByLabelText(axis!), {
+        target: { value: coordinate },
+      });
+    fireEvent.change(screen.getByLabelText('Evidence link'), {
+      target: { value: 'corroboration' },
+    });
+    fireEvent.change(screen.getByLabelText('Link to'), {
+      target: { value: 'position-world' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Corroboration must support the same value',
+    );
+    expect(screen.getByLabelText('Original report')).toHaveValue(
+      'Survey position.',
+    );
+    fireEvent.change(screen.getByLabelText('X'), { target: { value: '10' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    const evidence = within(
+      screen.getByRole('region', { name: 'Reports and evidence' }),
+    );
+    expect(evidence.getAllByText('Survey position.')).toHaveLength(1);
+    expect(
+      evidence.getByText(/Corroborates position: 10, 0, 0/),
+    ).toHaveTextContent('Published survey');
+  });
+  it('references a known relationship in a text-only report', () => {
+    render(
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
+    );
+    fireEvent.click(screen.getByText('Record a report'));
+    fireEvent.change(screen.getByLabelText('Subject'), {
+      target: { value: 'moon' },
+    });
+    fireEvent.change(screen.getByLabelText('Source description'), {
+      target: { value: 'Astronomer' },
+    });
+    fireEvent.change(screen.getByLabelText('Original report'), {
+      target: { value: 'The orbit is documented.' },
+    });
+    fireEvent.change(screen.getByLabelText('Evidence link'), {
+      target: { value: 'reference' },
+    });
+    fireEvent.change(screen.getByLabelText('Record type'), {
+      target: { value: 'relationship' },
+    });
+    fireEvent.change(screen.getByLabelText('Link to'), {
+      target: { value: 'moon-orbits-world' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    const evidence = within(
+      screen.getByRole('region', { name: 'Reports and evidence' }),
+    );
+    expect(
+      evidence.getByText(/References Lantern orbits Haven/),
+    ).toHaveTextContent('Published survey');
   });
 });
