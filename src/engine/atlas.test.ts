@@ -313,6 +313,17 @@ describe('local disclosure commands', () => {
     };
     expect(eligibleLocalSources(state, [offer])).toEqual([]);
     expect(applyLocalDisclosure(state, [offer], offer)).toBe(state);
+    const missingSource = {
+      id: offer.id,
+      revision: offer.revision,
+      location,
+      mode: offer.mode,
+      change: offer.change,
+    };
+    expect(eligibleLocalSources(state, [missingSource])).toEqual([]);
+    expect(applyLocalDisclosure(state, [missingSource], missingSource)).toBe(
+      state,
+    );
     const known = {
       ...state,
       knowledge: {
@@ -371,6 +382,7 @@ describe('local disclosure commands', () => {
       revision: '2',
       location,
       mode: 'consultation' as const,
+      source: 'survey',
       change: { sources: [{ id: 'guide-source', description: 'Guide' }] },
     };
     expect(
@@ -402,6 +414,7 @@ describe('local disclosure commands', () => {
       revision: '1',
       location,
       mode: 'consultation' as const,
+      source: 'survey',
       change: {
         subjects: [{ id: hidden }],
         relationships: [
@@ -462,6 +475,7 @@ describe('local disclosure commands', () => {
       revision: '1',
       location,
       mode: 'consultation' as const,
+      source: 'survey',
       change: { sources: [{ id: 'guide-source', description: 'Guide' }] },
     };
     expect(eligibleLocalSources(state, [offer])).toHaveLength(1);

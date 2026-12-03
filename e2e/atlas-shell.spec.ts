@@ -108,6 +108,19 @@ test('narrow touch and keyboard index work with reduced motion', async ({
   await context.close();
 });
 
+test('wrapped map controls do not overlap the inspector', async ({ page }) => {
+  await page.setViewportSize({ width: 240, height: 800 });
+  await page.goto('/');
+  const map = page.locator('section[aria-labelledby="map-title"]');
+  const inspector = page.locator('section[aria-labelledby="inspector-title"]');
+  const children = await map.locator(':scope > *').all();
+  const boxes = await Promise.all(children.map((child) => child.boundingBox()));
+  const mapBottom = Math.max(...boxes.map((box) => box!.y + box!.height));
+  const inspectorBox = await inspector.boundingBox();
+  const inspectorTop = inspectorBox!.y;
+  expect(mapBottom).toBeLessThanOrEqual(inspectorTop);
+});
+
 test('atlas fits around the three-column breakpoint', async ({ page }) => {
   for (const width of [851, 879, 880, 881]) {
     await page.setViewportSize({ width, height: 900 });

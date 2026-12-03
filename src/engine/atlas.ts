@@ -395,10 +395,10 @@ function applyDisclosure(
     matches[0]!.mode !== mode ||
     matches[0]!.revision !== request.revision ||
     (mode === 'consultation' &&
-      matches[0]!.source !== undefined &&
-      !state.knowledge.sources.some(
-        (source) => source.id === matches[0]!.source,
-      )) ||
+      (matches[0]!.source === undefined ||
+        !state.knowledge.sources.some(
+          (source) => source.id === matches[0]!.source,
+        ))) ||
     state.acquired.some(
       (item) => item.id === request.id && item.revision === request.revision,
     )
@@ -429,10 +429,8 @@ export function eligibleLocalSources(
       (item) =>
         item.mode === 'consultation' &&
         item.location === state.location &&
-        (item.source === undefined ||
-          state.knowledge.sources.some(
-            (source) => source.id === item.source,
-          )) &&
+        item.source !== undefined &&
+        state.knowledge.sources.some((source) => source.id === item.source) &&
         disclosures.filter(
           (candidate) =>
             candidate.location === state.location && candidate.id === item.id,

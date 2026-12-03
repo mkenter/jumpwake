@@ -125,7 +125,7 @@
 }
 .map {
   min-width: 0;
-  height: 36rem;
+  min-height: 36rem;
   align-self: start;
   display: flex;
   flex-direction: column;
