@@ -118,7 +118,34 @@ export function acquireKnowledge(
 }
 
 /** Validate the complete result before returning it; failed changes leave the input intact. */
-function validateKnowledge(knowledge: Knowledge): void {
+export function validateKnowledge(knowledge: Knowledge): void {
+  if (!knowledge || typeof knowledge !== 'object')
+    throw new Error('Invalid knowledge');
+  for (const field of [
+    'subjects',
+    'sources',
+    'observations',
+    'claims',
+    'relationships',
+  ] as const) {
+    if (
+      !Array.isArray(knowledge[field]) ||
+      knowledge[field].some(
+        (item: unknown) =>
+          !item || typeof item !== 'object' || Array.isArray(item),
+      )
+    )
+      throw new Error(`Invalid knowledge ${field}`);
+  }
+  if (
+    knowledge.evidenceLinks !== undefined &&
+    (!Array.isArray(knowledge.evidenceLinks) ||
+      knowledge.evidenceLinks.some(
+        (item: unknown) =>
+          !item || typeof item !== 'object' || Array.isArray(item),
+      ))
+  )
+    throw new Error('Invalid evidence links');
   const ids = (
     items: readonly { id: string }[],
     label: string,
@@ -134,6 +161,10 @@ function validateKnowledge(knowledge: Knowledge): void {
   };
   const subjects = ids(knowledge.subjects, 'subject');
   for (const subject of knowledge.subjects) {
+    if (subject.declaredLabel !== undefined && subject.declaredLabel !== true)
+      throw new Error('Invalid declared label');
+    if (subject.declaredLabel && subject.objective !== undefined)
+      throw new Error('Declared labels cannot have an objective identity');
     if (
       subject.objective !== undefined &&
       (typeof subject.objective !== 'string' || !subject.objective.trim())
@@ -166,6 +197,11 @@ function validateKnowledge(knowledge: Knowledge): void {
       throw new Error('Unknown observation source');
     if (!nonempty(observation.description))
       throw new Error('Invalid observation description');
+    if (
+      observation.presentation !== undefined &&
+      observation.presentation !== 'mechanical-summary'
+    )
+      throw new Error('Invalid observation presentation');
     if (observation.subject !== undefined && !subjects.has(observation.subject))
       throw new Error('Unknown observation subject');
     if (observation.date !== undefined && !nonempty(observation.date))
