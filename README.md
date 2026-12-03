@@ -14,6 +14,8 @@ The engine can record attributed report text and structured claims against exist
 
 The engine can generate a complete objective main-world characteristic profile from a seed and a version. Numeric characteristics use compact, individually addressable values; generation does not disclose them to players. A separate system generator composes the profile into a schematic star, main world, and secondary place, with a gas giant when indicated; it does not acquire player knowledge.
 
+The snapshot storage boundary validates and atomically saves materialized system facts, player knowledge, local disclosure context, and declared location in IndexedDB. Its revision check prevents stale writers from overwriting a newer snapshot, and incompatible stored data is left untouched. The adapter is not yet connected to the application; the current session behavior above still applies.
+
 ## Run locally
 
 Requires Node.js 24 and npm.

@@ -12,6 +12,7 @@ export default defineConfig({
               main: resolve('index.html'),
               atlasFixture: resolve('e2e/atlas-scene-fixture/index.html'),
               shellFixture: resolve('e2e/atlas-shell-fixture/index.html'),
+              storageFixture: resolve('e2e/storage-fixture/index.html'),
             },
           },
         }
