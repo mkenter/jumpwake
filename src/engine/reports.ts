@@ -94,7 +94,7 @@ export function applyReport(
   }
   return acquireKnowledge(knowledge, {
     subjects: 'new' in report.subject ? [{ id: subject }] : [],
-    sources: 'new' in report.source ? [report.source.new] : [],
+    sources: 'new' in report.source ? [{ ...report.source.new }] : [],
     observations: [observation],
     claims,
     relationships,

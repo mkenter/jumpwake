@@ -21,6 +21,21 @@ const report = (id: string, subject = known('world')): ReportInput => ({
 });
 
 describe('attributed reports', () => {
+  it('copies a new source so later caller mutations cannot change recorded evidence', () => {
+    const source = {
+      id: 'mutable',
+      description: 'Original',
+      kind: 'survey' as const,
+    };
+    const result = applyReport(STARTER_KNOWLEDGE, {
+      ...report('source-copy'),
+      source: { new: source },
+    });
+    source.description = 'Changed';
+    expect(
+      summarizeReports(result, known('world'))[0]?.source.description,
+    ).toBe('Original');
+  });
   it('preserves conflicting claims, corrections, corroboration, and their original evidence', () => {
     const objective = structuredClone(STARTER_ATLAS);
     const initial = structuredClone(STARTER_KNOWLEDGE);
@@ -98,6 +113,11 @@ describe('attributed reports', () => {
       {
         observation: { id: 'correction' },
         source: { kind: 'survey' },
+        claims: [
+          { id: 'price-2', evidence: ['correction'] },
+          { id: 'position-2', evidence: ['correction'] },
+        ],
+        relationships: [{ id: 'orbit-2', evidence: ['correction'] }],
         links: [
           { id: 'fix-price', to: 'price-1' },
           { id: 'fix-orbit', to: 'orbit-1' },
@@ -105,6 +125,7 @@ describe('attributed reports', () => {
       },
       {
         observation: { id: 'support' },
+        claims: [{ id: 'price-3', evidence: ['support'] }],
         links: [{ id: 'support-price', to: 'price-2' }],
       },
     ]);
