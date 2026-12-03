@@ -34,11 +34,61 @@ vi.mock('../AtlasNavigator', () => ({
   },
 }));
 
+function openIndex() {
+  const button = screen.getByRole('button', { name: 'Known places & search' });
+  if (button.getAttribute('aria-expanded') === 'false') fireEvent.click(button);
+}
+
+function openInspector() {
+  const button = screen.getByRole('button', { name: 'Inspect selection' });
+  if (button.getAttribute('aria-expanded') === 'false') fireEvent.click(button);
+}
+
 describe('AtlasShell', () => {
+  it('opens and dismisses overlays with predictable focus without changing location', () => {
+    render(
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
+    );
+    const indexButton = screen.getByRole('button', {
+      name: 'Known places & search',
+    });
+    const inspectorButton = screen.getByRole('button', {
+      name: 'Inspect selection',
+    });
+    expect(indexButton).toHaveAttribute('aria-expanded', 'false');
+    expect(inspectorButton).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(indexButton);
+    expect(screen.getByLabelText('Search the index')).toHaveFocus();
+    expect(
+      screen.queryByRole('heading', { name: 'Quay' }),
+    ).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByLabelText('Search the index'), {
+      key: 'Escape',
+    });
+    expect(indexButton).toHaveFocus();
+    expect(indexButton).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(indexButton);
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Known places' })).getByRole(
+        'button',
+        { name: 'Lantern' },
+      ),
+    );
+    expect(screen.getByRole('heading', { name: 'Lantern' })).toHaveFocus();
+    expect(screen.getByText(/Declared location:/)).toHaveTextContent('Quay');
+    fireEvent.keyDown(screen.getByRole('heading', { name: 'Lantern' }), {
+      key: 'Escape',
+    });
+    expect(inspectorButton).toHaveFocus();
+    expect(inspectorButton).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(inspectorButton);
+    expect(screen.getByRole('heading', { name: 'Lantern' })).toHaveFocus();
+  });
   it('offers disclosed local sources and keeps acquired survey content inspectable after departure', () => {
     render(
       <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
     );
+    openIndex();
     const local = screen.getByRole('region', { name: 'Local information' });
     expect(within(local).getByText(/station sign points/)).toBeInTheDocument();
     expect(within(local).getByText('Quay station sign')).toBeInTheDocument();
@@ -92,6 +142,7 @@ describe('AtlasShell', () => {
     const { rerender } = render(
       <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
     );
+    openIndex();
     const local = screen.getByRole('region', { name: 'Local information' });
     const preview = local.textContent;
     const hidden = {
@@ -140,6 +191,7 @@ describe('AtlasShell', () => {
     fireEvent.click(screen.getByText('Pick world'));
     expect(screen.getByRole('heading', { name: 'Haven' })).toHaveFocus();
     expect(screen.getAllByText(/10, 0, 0/)[0]).toHaveTextContent('approximate');
+    openIndex();
     fireEvent.click(
       within(screen.getByRole('region', { name: 'Known places' })).getByRole(
         'button',
@@ -163,6 +215,7 @@ describe('AtlasShell', () => {
       'Graphics unavailable',
     );
     expect(screen.getByRole('heading', { name: 'Haven' })).toBeInTheDocument();
+    openIndex();
     fireEvent.change(screen.getByLabelText('Search the index'), {
       target: { value: 'Drift' },
     });
@@ -181,6 +234,7 @@ describe('AtlasShell', () => {
       screen.getByRole('button', { name: 'Set as declared location' }),
     );
     expect(screen.getByText(/Declared location:/)).toHaveTextContent('Haven');
+    openIndex();
     fireEvent.click(
       within(screen.getByRole('region', { name: 'Known places' })).getByRole(
         'button',
@@ -192,6 +246,7 @@ describe('AtlasShell', () => {
       screen.getByRole('button', { name: 'Return to declared location' }),
     );
     expect(screen.getByRole('heading', { name: 'Haven' })).toHaveFocus();
+    openIndex();
     fireEvent.change(screen.getByLabelText('Declare an unlisted place'), {
       target: { value: 'Veil' },
     });
@@ -250,6 +305,7 @@ describe('AtlasShell', () => {
     expect(screen.getAllByText(/Seen on arrival/)[0]).toHaveTextContent(
       'Direct observation',
     );
+    openIndex();
     fireEvent.click(
       within(screen.getByRole('region', { name: 'Known places' })).getByRole(
         'button',
@@ -294,6 +350,7 @@ describe('AtlasShell', () => {
       ],
     };
     render(<AtlasShell knowledge={STARTER_KNOWLEDGE} context={context} />);
+    openIndex();
     fireEvent.click(
       within(screen.getByRole('region', { name: 'Known places' })).getByRole(
         'button',
@@ -315,6 +372,7 @@ describe('report entry and evidence', () => {
       render(
         <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
       );
+      openIndex();
       fireEvent.click(screen.getByText('Record a report'));
       fireEvent.change(screen.getByLabelText('Subject'), {
         target: { value: 'world' },
@@ -356,12 +414,15 @@ describe('report entry and evidence', () => {
     render(
       <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
     );
+    openIndex();
     fireEvent.click(screen.getByText('Record a report'));
     fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Enter the original report',
     );
+    openInspector();
     expect(screen.getByRole('heading', { name: 'Quay' })).toBeInTheDocument();
+    openIndex();
     fireEvent.change(screen.getByLabelText('Subject'), {
       target: { value: 'world' },
     });
@@ -388,6 +449,7 @@ describe('report entry and evidence', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
     expect(screen.getByRole('status')).toHaveTextContent('Report recorded');
+    openInspector();
     let evidence = within(
       screen.getByRole('region', { name: 'Reports and evidence' }),
     );
@@ -400,6 +462,7 @@ describe('report entry and evidence', () => {
     expect(evidence.getByText(/Source: A contact/)).toHaveTextContent(
       '1105-032',
     );
+    openIndex();
     fireEvent.change(screen.getByLabelText('Subject'), {
       target: { value: 'world' },
     });
@@ -430,6 +493,7 @@ describe('report entry and evidence', () => {
     const target = screen.getByLabelText('Link to') as HTMLSelectElement;
     fireEvent.change(target, { target: { value: target.options[1]!.value } });
     fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    openInspector();
     evidence = within(
       screen.getByRole('region', { name: 'Reports and evidence' }),
     );
@@ -450,6 +514,7 @@ describe('report entry and evidence', () => {
     render(
       <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
     );
+    openIndex();
     fireEvent.click(screen.getByText('Record a report'));
     fireEvent.change(screen.getByLabelText('New subject name'), {
       target: { value: 'Haven' },
@@ -477,11 +542,13 @@ describe('report entry and evidence', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
     expect(
-      screen.getByRole('heading', { name: 'Haven (2)' }),
-    ).toBeInTheDocument();
-    expect(
       screen.getByRole('button', { name: 'Haven (1)' }),
     ).toBeInTheDocument();
+    openInspector();
+    expect(
+      screen.getByRole('heading', { name: 'Haven (2)' }),
+    ).toBeInTheDocument();
+    openInspector();
     const evidence = within(
       screen.getByRole('region', { name: 'Reports and evidence' }),
     );
@@ -500,6 +567,7 @@ describe('evidence link validation', () => {
     render(
       <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
     );
+    openIndex();
     fireEvent.click(screen.getByText('Record a report'));
     fireEvent.change(screen.getByLabelText('Subject'), {
       target: { value: 'world' },
@@ -536,6 +604,7 @@ describe('evidence link validation', () => {
     );
     fireEvent.change(screen.getByLabelText('X'), { target: { value: '10' } });
     fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    openInspector();
     const evidence = within(
       screen.getByRole('region', { name: 'Reports and evidence' }),
     );
@@ -548,6 +617,7 @@ describe('evidence link validation', () => {
     render(
       <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
     );
+    openIndex();
     fireEvent.click(screen.getByText('Record a report'));
     fireEvent.change(screen.getByLabelText('Subject'), {
       target: { value: 'moon' },
@@ -568,6 +638,7 @@ describe('evidence link validation', () => {
       target: { value: 'moon-orbits-world' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    openInspector();
     const evidence = within(
       screen.getByRole('region', { name: 'Reports and evidence' }),
     );
@@ -618,10 +689,12 @@ describe('world profile presentation', () => {
     render(
       <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
     );
+    openIndex();
     fireEvent.change(screen.getByLabelText('Declare an unlisted place'), {
       target: { value: 'Uncharted' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Declare new place' }));
+    openInspector();
     const inspector = screen.getByRole('region', { name: 'Uncharted' });
     expect(
       within(inspector).queryByRole('region', { name: 'World profile' }),
@@ -635,6 +708,7 @@ describe('world profile presentation', () => {
     render(
       <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
     );
+    openIndex();
     fireEvent.click(screen.getByText('Record a report'));
     fireEvent.change(screen.getByLabelText('New subject name'), {
       target: { value: 'Uncharted' },
@@ -661,6 +735,7 @@ describe('world profile presentation', () => {
       target: { value: 'false' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    openInspector();
     const inspector = screen.getByRole('region', { name: 'Uncharted' });
     expect(within(inspector).getByText(/Gas giant:/)).toHaveTextContent(
       'No (uncertain)',
@@ -673,6 +748,7 @@ describe('world profile presentation', () => {
     render(
       <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
     );
+    openIndex();
     fireEvent.click(screen.getByText('Record a report'));
     fireEvent.change(screen.getByLabelText('New subject name'), {
       target: { value: 'Uncharted' },
@@ -700,6 +776,7 @@ describe('world profile presentation', () => {
       target: { value: '0' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    openInspector();
     let inspector = screen.getByRole('region', { name: 'Uncharted' });
     expect(
       within(inspector).getByLabelText(
@@ -709,6 +786,7 @@ describe('world profile presentation', () => {
     expect(
       within(inspector).getByLabelText('Atmosphere: unknown'),
     ).toHaveTextContent('?');
+    openIndex();
     fireEvent.change(screen.getByLabelText('Subject'), {
       target: {
         value: Array.from(
@@ -740,6 +818,7 @@ describe('world profile presentation', () => {
     const target = screen.getByLabelText('Link to') as HTMLSelectElement;
     fireEvent.change(target, { target: { value: target.options[1]!.value } });
     fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    openInspector();
     expect(
       within(inspector).getByLabelText('Size: disputed'),
     ).toHaveTextContent('?');
@@ -752,12 +831,14 @@ describe('world profile presentation', () => {
     expect(
       within(inspector).getByText(/Surveyor: A larger body/),
     ).toBeInTheDocument();
+    openIndex();
     fireEvent.click(
       within(screen.getByRole('region', { name: 'Known places' })).getByRole(
         'button',
         { name: 'Quay' },
       ),
     );
+    openIndex();
     fireEvent.click(
       within(screen.getByRole('region', { name: 'Known places' })).getByRole(
         'button',
@@ -801,6 +882,7 @@ it('keeps the entire player view unchanged when undisclosed offer contents diffe
       }}
     />,
   );
+  openIndex();
   expect(
     screen.getByRole('button', { name: 'Consult Starter survey' }),
   ).toBeInTheDocument();
@@ -864,6 +946,7 @@ describe('durable commands', () => {
         onCommit={onCommit}
       />,
     );
+    openIndex();
     fireEvent.click(
       within(screen.getByRole('region', { name: 'Known places' })).getByRole(
         'button',

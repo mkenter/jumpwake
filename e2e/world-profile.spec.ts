@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openIndex, openInspector } from './atlas-controls';
 
 test('keyboard users can inspect a complete survey and record a partial, disputed profile without graphics', async ({
   page,
@@ -38,10 +39,12 @@ test('keyboard users can inspect a complete survey and record a partial, dispute
   await expect(
     reports.getByText(/Public survey of the main world/).first(),
   ).toBeVisible();
+  await openIndex(page);
   await expect(
     page.getByRole('button', { name: 'Consult Local survey record' }),
   ).toBeVisible();
 
+  await openIndex(page);
   await page.getByText('Record a report', { exact: true }).click();
   await page.getByLabel('New subject name').fill('Uncharted');
   await page.getByLabel('Source description').fill('Traveller');
@@ -57,10 +60,12 @@ test('keyboard users can inspect a complete survey and record a partial, dispute
   );
   await page.getByLabel('Value', { exact: true }).fill('0');
   await page.getByRole('button', { name: 'Record report' }).click();
+  await openInspector(page);
   await expect(
     page.getByLabel('Size: uncertain, Rating 0 — small body or belt'),
   ).toBeVisible();
   await expect(page.getByLabel('Atmosphere: unknown')).toBeVisible();
+  await openIndex(page);
   await page
     .getByRole('combobox', { name: 'Subject', exact: true })
     .selectOption({ label: 'Uncharted' });
@@ -75,6 +80,7 @@ test('keyboard users can inspect a complete survey and record a partial, dispute
   await page.getByLabel('Evidence link').selectOption('correction');
   await page.getByLabel('Link to').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Record report' }).click();
+  await openInspector(page);
   await expect(page.getByLabel('Size: disputed')).toBeVisible();
   await page.getByText('World details').click();
   await expect(
@@ -83,14 +89,17 @@ test('keyboard users can inspect a complete survey and record a partial, dispute
   await expect(
     page.getByText('Surveyor: A larger body.', { exact: true }),
   ).toBeVisible();
+  await openIndex(page);
   await page
     .getByRole('region', { name: 'Known places' })
     .getByRole('button', { name: 'Main world' })
     .click();
+  await openIndex(page);
   await page
     .getByRole('region', { name: 'Known places' })
     .getByRole('button', { name: 'Uncharted' })
     .click();
+  await openInspector(page);
   await expect(page.getByLabel('Size: disputed')).toBeVisible();
   await page.getByText('Reports & sources', { exact: true }).click();
   await expect(page.getByText(/Corrects size: 0/)).toBeVisible();
@@ -115,13 +124,17 @@ test('untyped places stay unclassified and gas giant reports require an explicit
   page,
 }) => {
   await page.goto('/');
+  await openIndex(page);
   await page.getByLabel('Declare an unlisted place').fill('Uncharted');
   await page.getByRole('button', { name: 'Declare new place' }).click();
+  await expect(page.getByRole('heading', { name: 'Uncharted' })).toBeVisible();
   const inspector = page.getByRole('region', { name: 'Uncharted' });
   await expect(
     inspector.getByRole('region', { name: 'World profile' }),
   ).toHaveCount(0);
+  await openIndex(page);
   await page.getByText('Record a report', { exact: true }).click();
+  await openIndex(page);
   await page
     .getByRole('combobox', { name: 'Subject', exact: true })
     .selectOption({ label: 'Uncharted' });
@@ -143,6 +156,7 @@ test('untyped places stay unclassified and gas giant reports require an explicit
     .getByRole('combobox', { name: 'Value', exact: true })
     .selectOption('false');
   await page.getByRole('button', { name: 'Record report' }).click();
+  await openInspector(page);
   await expect(inspector.getByText(/Gas giant:/)).toContainText(
     'No (uncertain)',
   );

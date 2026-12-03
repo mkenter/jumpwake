@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { openIndex, openInspector, openBackup } from './atlas-controls';
 
 async function saved(page: Page) {
   return page.evaluate(async () => {
@@ -19,6 +20,7 @@ async function saved(page: Page) {
 }
 
 async function selectBackup(page: Page, buffer: Buffer) {
+  await openBackup(page);
   await page.getByLabel(/Choose a backup to restore/).setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',
@@ -30,26 +32,31 @@ test('downloads and restores a complete atlas after confirmation', async ({
   page,
 }) => {
   await page.goto('/');
+  await openIndex(page);
   await page.getByText('Record a report', { exact: true }).click();
   await page.getByLabel('New subject name').fill('Backup report');
   await page.getByLabel('Source description').fill('Witness');
   await page.getByLabel('Original report').fill('A preserved report.');
   await page.getByRole('button', { name: 'Record report' }).click();
+  await openInspector(page);
   await expect(
     page.getByRole('heading', { name: 'Backup report' }),
   ).toBeVisible();
+  await openIndex(page);
   await page.getByLabel('Declare an unlisted place').fill('Backup location');
   await page.getByRole('button', { name: 'Declare new place' }).click();
   await expect(
     page.getByText('Declared location:', { exact: false }),
   ).toContainText('Backup location');
   const original = await saved(page);
+  await openBackup(page);
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('jumpwake-backup.json');
   const contents = await readFile((await download.path())!);
   expect(JSON.parse(contents.toString())).toEqual(original);
+  await openIndex(page);
   await page.getByLabel('Declare an unlisted place').fill('Later location');
   await page.getByRole('button', { name: 'Declare new place' }).click();
   await expect(
@@ -74,6 +81,7 @@ test('downloads and restores a complete atlas after confirmation', async ({
   await expect(
     page.getByText('Declared location:', { exact: false }),
   ).toContainText('Backup location');
+  await openIndex(page);
   await expect(
     page.getByRole('button', { name: 'Backup report' }),
   ).toBeVisible();
@@ -94,6 +102,7 @@ test('a stale restore cannot overwrite another tab’s changes', async ({
     other.getByText('Declared location:', { exact: false }),
   ).toContainText('Main world');
   await selectBackup(other, backup);
+  await openIndex(page);
   await page.getByLabel('Declare an unlisted place').fill('Winning change');
   await page.getByRole('button', { name: 'Declare new place' }).click();
   await expect(

@@ -20,6 +20,7 @@ import { BackupControls } from './BackupControls';
 export function AtlasApp() {
   const [snapshot, setSnapshot] = useState<AtlasSnapshot | null>(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [conflict, setConflict] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [shellKey, setShellKey] = useState(0);
@@ -163,6 +164,7 @@ export function AtlasApp() {
       await database.save(next, previous.revision);
       current.current = next;
       setSnapshot(next);
+      setNotice('Backup restored.');
       setShellKey((n) => n + 1);
       setError('');
     } catch (cause) {
@@ -185,6 +187,7 @@ export function AtlasApp() {
     current.current = null;
     setSnapshot(null);
     setError('');
+    setNotice('');
     setConflict(false);
     setAttempt((n) => n + 1);
   };
@@ -207,15 +210,19 @@ export function AtlasApp() {
             initialState={snapshot.state}
             onCommit={commit}
             locked={conflict || saving || backupPending}
-          />
-          <BackupControls
-            disabled={saving || conflict}
-            onExport={exportBackup}
-            onRestore={restoreBackup}
-            onPendingChange={(value) => {
-              pending.current = value;
-              setBackupPending(value);
-            }}
+            notice={notice}
+            onDismissNotice={() => setNotice('')}
+            backup={
+              <BackupControls
+                disabled={saving || conflict}
+                onExport={exportBackup}
+                onRestore={restoreBackup}
+                onPendingChange={(value) => {
+                  pending.current = value;
+                  setBackupPending(value);
+                }}
+              />
+            }
           />
         </>
       ) : (

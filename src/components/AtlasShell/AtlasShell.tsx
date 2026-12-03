@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   applyLocalDisclosure,
   declareLocationWithObservations,
@@ -37,12 +37,18 @@ export function AtlasShell({
   initialState,
   onCommit,
   locked = false,
+  backup,
+  notice,
+  onDismissNotice,
 }: {
   knowledge: Knowledge;
   context: LocalContext;
   initialState?: DisclosureState;
   onCommit?: (state: DisclosureState) => Promise<void>;
   locked?: boolean;
+  backup?: ReactNode;
+  notice?: string;
+  onDismissNotice?: () => void;
 }) {
   const [disclosureState, setDisclosureState] = useState(
     () =>
@@ -92,6 +98,21 @@ export function AtlasShell({
     [knowledge, context],
   );
   const [query, setQuery] = useState('');
+  const [indexOpen, setIndexOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const indexButton = useRef<HTMLButtonElement>(null);
+  const inspectorButton = useRef<HTMLButtonElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const focusInspector = useRef(false);
+  useEffect(() => {
+    if (indexOpen) searchInput.current?.focus();
+  }, [indexOpen]);
+  useEffect(() => {
+    if (inspectorOpen && focusInspector.current) {
+      focusInspector.current = false;
+      heading.current?.focus();
+    }
+  }, [inspectorOpen, selected]);
   const [failed, setFailed] = useState(false);
   const navigation = useRef<AtlasNavigation | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -157,13 +178,19 @@ export function AtlasShell({
       : 'No evidence recorded';
   const select = (id: KnowledgeId) => {
     setSelected(id);
-    heading.current?.focus();
+    setIndexOpen(false);
+    setInspectorOpen(true);
+    focusInspector.current = !inspectorOpen;
+    if (inspectorOpen) heading.current?.focus();
   };
   const returnToLocation = (id: KnowledgeId) => {
     setSelected(id);
     if (placed.has(id)) navigation.current?.focus(id);
     else navigation.current?.reset();
-    heading.current?.focus();
+    setIndexOpen(false);
+    setInspectorOpen(true);
+    focusInspector.current = !inspectorOpen;
+    if (inspectorOpen) heading.current?.focus();
   };
   const record = (report: ReportInput) => {
     const nextKnowledge = applyReport(disclosureState.knowledge, report);
@@ -183,33 +210,171 @@ export function AtlasShell({
       pendingLocation.current = result.location;
       setSelected(result.location);
       setNewLabel('');
+      setIndexOpen(false);
+      setInspectorOpen(true);
     });
     void pending?.catch(() => {});
   };
   return (
     <div className={styles.shell}>
       <header className={styles.header}>
-        <JumpwakeLogo decorative className={styles.logo} />
-        <h1>JUMPWAKE</h1>
-        <p className={styles.subtitle}>NAVIGATION SERVICE</p>
-      </header>
-      <nav className={styles.legacy}>
-        <span>
-          Atlas · Declared location:{' '}
+        <div className={styles.brand}>
+          <JumpwakeLogo decorative className={styles.logo} />
+          <div>
+            <h1>JUMPWAKE</h1>
+            <p className={styles.subtitle}>NAVIGATION SERVICE</p>
+          </div>
+        </div>
+        <span className={styles.location}>
+          Declared location:{' '}
           <strong>{location ? label(location) : 'Unknown'}</strong>
         </span>
         <a href="/legal.html">Legal &amp; attribution</a>
-      </nav>
+      </header>
       <main className={styles.layout}>
-        <section className={styles.index} aria-labelledby="index-title">
-          <h2 id="index-title">Known places</h2>
+        <section className={styles.map} aria-labelledby="map-title">
+          <h2 id="map-title" className={styles.visuallyHidden}>
+            Atlas
+          </h2>
+          {failed ? (
+            <div className={styles.fallback} role="status">
+              <h3>Graphics unavailable</h3>
+              <p>The index and inspector remain available.</p>
+            </div>
+          ) : (
+            <AtlasNavigator
+              view={view}
+              onSelect={select}
+              onFailure={() => setFailed(true)}
+              onReady={(controller) => {
+                navigation.current = controller;
+              }}
+            />
+          )}
+        </section>
+        {notice && (
+          <div className={styles.notice}>
+            <span role="status">{notice}</span>{' '}
+            <button
+              type="button"
+              onClick={onDismissNotice}
+              aria-label="Dismiss notification"
+            >
+              ×
+            </button>
+          </div>
+        )}
+        <div className={styles.toolbar} aria-label="Atlas tools">
+          <button
+            ref={indexButton}
+            type="button"
+            aria-expanded={indexOpen}
+            aria-controls="atlas-index"
+            onClick={() => {
+              if (indexOpen) {
+                setIndexOpen(false);
+              } else {
+                setIndexOpen(true);
+                setInspectorOpen(false);
+              }
+            }}
+          >
+            Known places &amp; search
+          </button>
+          <button
+            ref={inspectorButton}
+            type="button"
+            aria-expanded={inspectorOpen}
+            aria-controls="atlas-inspector"
+            onClick={() => {
+              setIndexOpen(false);
+              setInspectorOpen(!inspectorOpen);
+              if (!inspectorOpen) {
+                focusInspector.current = true;
+              }
+            }}
+          >
+            Inspect selection
+          </button>
+          <button type="button" onClick={() => returnToLocation(declared)}>
+            Return to declared location
+          </button>
+          <details>
+            <summary>Chart controls</summary>
+            <div className={styles.controlMenu}>
+              <button
+                type="button"
+                onClick={() => selected && navigation.current?.focus(selected)}
+                disabled={failed || !selected || !placed.has(selected)}
+              >
+                Focus selection
+              </button>
+              <button
+                type="button"
+                onClick={() => navigation.current?.reset()}
+                disabled={failed}
+              >
+                View wider atlas
+              </button>
+            </div>
+          </details>
+        </div>
+        <p className={styles.mapNote}>
+          Local context: {location ? label(location) : 'Unknown'}
+          {!placed.has(declared) ? ' — position unknown' : ''}{' '}
+          <span>
+            · Drag to rotate · scroll to zoom · select a marker to inspect
+          </span>
+        </p>
+        <section
+          id="atlas-index"
+          className={styles.index}
+          aria-labelledby="index-title"
+          hidden={!indexOpen}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              setIndexOpen(false);
+              indexButton.current?.focus();
+            }
+          }}
+        >
+          <div className={styles.panelHeading}>
+            <h2 id="index-title">Known places</h2>
+            <button
+              type="button"
+              onClick={() => {
+                setIndexOpen(false);
+                indexButton.current?.focus();
+              }}
+              aria-label="Close known places"
+            >
+              ×
+            </button>
+          </div>
           <label htmlFor="atlas-search">Search the index</label>
           <input
+            ref={searchInput}
             id="atlas-search"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
+          <ul className={styles.list}>
+            {filtered.map((subject) => (
+              <li key={subject.id}>
+                <button
+                  type="button"
+                  className={styles.subject}
+                  aria-current={selected === subject.id ? 'true' : undefined}
+                  onClick={() => select(subject.id)}
+                >
+                  {label(subject)}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {filtered.length === 0 && <p>No known places match.</p>}
           <form
             className={styles.declaration}
             onSubmit={(event) => {
@@ -284,73 +449,39 @@ export function AtlasShell({
               );
             })}
           </section>
-          <ul className={styles.list}>
-            {filtered.map((subject) => (
-              <li key={subject.id}>
-                <button
-                  type="button"
-                  className={styles.subject}
-                  aria-current={selected === subject.id ? 'true' : undefined}
-                  onClick={() => select(subject.id)}
-                >
-                  {label(subject)}
-                </button>
-              </li>
-            ))}
-          </ul>
-          {filtered.length === 0 && <p>No known places match.</p>}
-        </section>
-        <section className={styles.map} aria-labelledby="map-title">
-          <div className={styles.mapHeader}>
-            <div>
-              <h2 id="map-title">Atlas</h2>
-              <p>Schematic positions based on known reports.</p>
-              <p>
-                Local context: {location ? label(location) : 'Unknown'}
-                {!placed.has(declared) ? ' — position unknown' : ''}
-              </p>
-            </div>
-            <div className={styles.controls}>
-              <button type="button" onClick={() => returnToLocation(declared)}>
-                Return to declared location
-              </button>
-              <button
-                type="button"
-                onClick={() => selected && navigation.current?.focus(selected)}
-                disabled={failed || !selected || !placed.has(selected)}
-              >
-                Focus selection
-              </button>
-              <button
-                type="button"
-                onClick={() => navigation.current?.reset()}
-                disabled={failed}
-              >
-                View wider atlas
-              </button>
-            </div>
-          </div>
-          {failed ? (
-            <div className={styles.fallback} role="status">
-              <h3>Graphics unavailable</h3>
-              <p>The index and inspector remain available.</p>
-            </div>
-          ) : (
-            <AtlasNavigator
-              view={view}
-              onSelect={select}
-              onFailure={() => setFailed(true)}
-              onReady={(controller) => {
-                navigation.current = controller;
-              }}
-            />
+          {backup && (
+            <details className={styles.backup}>
+              <summary>Atlas backup</summary>
+              {backup}
+            </details>
           )}
-          <p className={styles.hint}>
-            Drag to rotate · scroll to zoom · select a marker to inspect
-          </p>
         </section>
-        <section className={styles.inspector} aria-labelledby="inspector-title">
-          <p className={styles.eyebrow}>Inspector</p>
+        <section
+          id="atlas-inspector"
+          className={styles.inspector}
+          aria-labelledby="inspector-title"
+          hidden={!inspectorOpen}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              setInspectorOpen(false);
+              inspectorButton.current?.focus();
+            }
+          }}
+        >
+          <div className={styles.panelHeading}>
+            <p className={styles.eyebrow}>Inspector</p>
+            <button
+              type="button"
+              onClick={() => {
+                setInspectorOpen(false);
+                inspectorButton.current?.focus();
+              }}
+              aria-label="Close inspector"
+            >
+              ×
+            </button>
+          </div>
           <h2 id="inspector-title" ref={heading} tabIndex={-1}>
             {current ? label(current) : 'Select a place'}
           </h2>

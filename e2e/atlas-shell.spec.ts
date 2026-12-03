@@ -1,24 +1,30 @@
 import { expect, test } from '@playwright/test';
+import { openIndex, openInspector, openChartControls } from './atlas-controls';
 
 test('station observations and survey remain available after leaving', async ({
   page,
 }) => {
   await page.goto('/e2e/atlas-shell-fixture/');
+  await openIndex(page);
   const index = page.getByRole('region', { name: 'Known places' });
   const local = page.getByRole('region', { name: 'Local information' });
   await expect(local.getByText(/station sign points/)).toBeVisible();
   await expect(local.getByText('Quay station sign')).toBeVisible();
   await expect(page.getByText(/temperate world/i)).toHaveCount(0);
   await expect(page.getByText('Veil', { exact: true })).toHaveCount(0);
+  await openIndex(page);
   await index.getByRole('button', { name: 'Haven' }).click();
   await page.getByRole('button', { name: 'Set as declared location' }).click();
+  await openIndex(page);
   await expect(
     local.getByRole('button', { name: /survey terminal/i }),
   ).toHaveCount(0);
+  await openIndex(page);
   await index.getByRole('button', { name: 'Quay' }).focus();
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Set as declared location' }).focus();
   await page.keyboard.press('Enter');
+  await openIndex(page);
   const consult = local.getByRole('button', {
     name: 'Consult Quay survey terminal',
   });
@@ -27,6 +33,7 @@ test('station observations and survey remain available after leaving', async ({
   await expect(
     local.getByRole('button', { name: 'Consulted Quay survey terminal' }),
   ).toBeDisabled();
+  await openIndex(page);
   await index.getByRole('button', { name: 'Haven' }).click();
   const inspector = page.getByRole('region', { name: 'Haven' });
   await inspector.getByText('Reports & sources').click();
@@ -42,9 +49,11 @@ test('station observations and survey remain available after leaving', async ({
   await inspector
     .getByRole('button', { name: 'Set as declared location' })
     .click();
+  await openIndex(page);
   await expect(
     local.getByRole('button', { name: /survey terminal/i }),
   ).toHaveCount(0);
+  await openInspector(page);
   await expect(
     inspector.locator('dd').filter({ hasText: 'Temperate' }),
   ).toBeVisible();
@@ -84,6 +93,7 @@ test('canvas selection, index and related links share an inspector and survive c
   await expect(
     page.getByText('Declared location:', { exact: false }),
   ).toContainText('Quay');
+  await openIndex(page);
   await page.getByLabel('Search the index').fill('Drift');
   await page.getByRole('button', { name: 'Drift' }).click();
   await expect(page.getByRole('heading', { name: 'Drift' })).toBeFocused();
@@ -100,9 +110,11 @@ test('narrow touch and keyboard index work with reduced motion', async ({
   });
   const page = await context.newPage();
   await page.goto('/e2e/atlas-shell-fixture/');
+  await openIndex(page);
   await page.getByRole('button', { name: 'Drift' }).tap();
   await expect(page.getByRole('heading', { name: 'Drift' })).toBeFocused();
   await expect(page.getByText('Position unknown')).toBeVisible();
+  await openIndex(page);
   await page.getByLabel('Search the index').fill('Haven');
   await page.getByRole('button', { name: 'Haven' }).focus();
   await page.keyboard.press('Enter');
@@ -113,23 +125,35 @@ test('narrow touch and keyboard index work with reduced motion', async ({
   await context.close();
 });
 
-test('wrapped map controls do not overlap the inspector', async ({ page }) => {
-  await page.setViewportSize({ width: 240, height: 800 });
-  await page.goto('/e2e/atlas-shell-fixture/');
-  const map = page.locator('section[aria-labelledby="map-title"]');
-  const inspector = page.locator('section[aria-labelledby="inspector-title"]');
-  const children = await map.locator(':scope > *').all();
-  const boxes = await Promise.all(children.map((child) => child.boundingBox()));
-  const mapBottom = Math.max(...boxes.map((box) => box!.y + box!.height));
-  const inspectorBox = await inspector.boundingBox();
-  const inspectorTop = inspectorBox!.y;
-  expect(mapBottom).toBeLessThanOrEqual(inspectorTop);
+test('the chart remains usable around dismissible overlays at desktop and mobile widths', async ({
+  page,
+}) => {
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/e2e/atlas-shell-fixture/');
+    const canvas = page.getByLabel('Atlas camera', { exact: false });
+    const box = (await canvas.boundingBox())!;
+    expect(box.width).toBeGreaterThan(width * 0.95);
+    expect(box.height).toBeGreaterThan(650);
+    await page.getByRole('button', { name: 'Close inspector' }).click();
+    await expect(canvas).toBeVisible();
+    await openIndex(page);
+    await expect(page.getByLabel('Search the index')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(
+      page.getByRole('button', { name: 'Known places & search' }),
+    ).toBeFocused();
+    await expect(
+      page.getByRole('region', { name: 'Known places' }),
+    ).toHaveCount(0);
+  }
 });
 
 test('atlas fits around the three-column breakpoint', async ({ page }) => {
   for (const width of [851, 879, 880, 881]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/e2e/atlas-shell-fixture/');
+    await openIndex(page);
     await expect(page.getByLabel('Search the index')).toBeVisible();
     expect(
       await page.locator('html').evaluate((element) => element.scrollWidth),
@@ -194,6 +218,7 @@ test('declarations, inspection and camera browsing keep local context independen
 }) => {
   await page.goto('/e2e/atlas-shell-fixture/');
   const declared = page.getByText('Declared location:', { exact: false });
+  await openIndex(page);
   const index = page.getByRole('region', { name: 'Known places' });
   const canvas = page.getByLabel('Atlas camera', { exact: false });
   const centerOffset = async () => {
@@ -203,6 +228,7 @@ test('declarations, inspection and camera browsing keep local context independen
       y: parseFloat(element.style.top),
     }));
   };
+  await openIndex(page);
   await index.getByRole('button', { name: 'Haven' }).click();
   await expect(declared).toContainText('Quay');
   await page.getByRole('button', { name: 'Set as declared location' }).click();
@@ -211,6 +237,7 @@ test('declarations, inspection and camera browsing keep local context independen
     page.getByText('Local context:', { exact: false }),
   ).toContainText('Haven');
 
+  await openChartControls(page);
   await page.getByRole('button', { name: 'View wider atlas' }).click();
   const overview = await centerOffset();
   await page
@@ -220,6 +247,7 @@ test('declarations, inspection and camera browsing keep local context independen
   await canvas.focus();
   await page.keyboard.press('Shift+ArrowRight');
   expect(await centerOffset()).not.toEqual(focused);
+  await openIndex(page);
   await index.getByRole('button', { name: 'Lantern' }).click();
   await expect(
     page.getByText('Position unknown', { exact: true }),
@@ -232,6 +260,7 @@ test('declarations, inspection and camera browsing keep local context independen
   const returned = await centerOffset();
   expect(returned.x).toBeCloseTo(focused.x, 2);
   expect(returned.y).toBeCloseTo(focused.y, 2);
+  await openChartControls(page);
   await page.getByRole('button', { name: 'View wider atlas' }).click();
   const wider = await centerOffset();
   expect(wider.x).toBeCloseTo(overview.x, 2);
@@ -239,18 +268,21 @@ test('declarations, inspection and camera browsing keep local context independen
   expect(wider).not.toEqual(returned);
   await expect(declared).toContainText('Haven');
 
+  await openIndex(page);
   await index.getByRole('button', { name: 'Lantern' }).click();
   await page.getByRole('button', { name: 'Set as declared location' }).click();
   await expect(declared).toContainText('Lantern');
   await expect(
     page.getByText('Local context:', { exact: false }),
   ).toContainText('position unknown');
+  await openIndex(page);
   await index.getByRole('button', { name: 'Haven' }).click();
   await page
     .getByRole('button', { name: 'Return to declared location' })
     .click();
   await expect(page.getByRole('heading', { name: 'Lantern' })).toBeFocused();
 
+  await openIndex(page);
   await page.getByLabel('Declare an unlisted place').fill('Veil');
   await page.getByRole('button', { name: 'Declare new place' }).click();
   await expect(declared).toContainText('Veil');
@@ -261,6 +293,7 @@ test('declarations, inspection and camera browsing keep local context independen
   await expect(
     page.getByText('Local context:', { exact: false }),
   ).toContainText('position unknown');
+  await openIndex(page);
   await index.getByRole('button', { name: 'Haven' }).click();
   await page
     .getByRole('button', { name: 'Return to declared location' })
@@ -272,11 +305,13 @@ test('reports and conflicting evidence can be recorded and inspected without the
   page,
 }) => {
   await page.goto('/e2e/atlas-shell-fixture/');
+  await openIndex(page);
   await page.getByText('Record a report', { exact: true }).click();
   await page.getByRole('button', { name: 'Record report' }).click();
   await expect(page.getByRole('alert')).toHaveText(
     'Enter the original report.',
   );
+  await openIndex(page);
   await page
     .getByRole('combobox', { name: 'Subject', exact: true })
     .selectOption({ label: 'Haven' });
@@ -290,6 +325,7 @@ test('reports and conflicting evidence can be recorded and inspected without the
   await page.getByLabel('Value type').selectOption('number');
   await page.getByLabel('Value', { exact: true }).fill('1200');
   await page.getByRole('button', { name: 'Record report' }).click();
+  await openInspector(page);
   await page.getByText('Reports & sources').click();
   let evidence = page.getByRole('region', { name: 'Reports and evidence' });
   await expect(
@@ -299,6 +335,7 @@ test('reports and conflicting evidence can be recorded and inspected without the
     evidence.getByText('Source: Broker (secondhand) · Date: 1105-032'),
   ).toBeVisible();
 
+  await openIndex(page);
   await page
     .getByRole('combobox', { name: 'Subject', exact: true })
     .selectOption({ label: 'Haven' });
@@ -316,6 +353,7 @@ test('reports and conflicting evidence can be recorded and inspected without the
   await page.getByLabel('Evidence link').selectOption('correction');
   await page.getByLabel('Link to').selectOption('position-world');
   await page.getByRole('button', { name: 'Record report' }).click();
+  await openInspector(page);
   evidence = page.getByRole('region', { name: 'Reports and evidence' });
   await expect(evidence.getByText('I saw Haven at 12, 2, 0.')).toBeVisible();
   await expect(evidence.getByText('Source: Pilot (firsthand)')).toBeVisible();
@@ -329,6 +367,7 @@ test('reports and conflicting evidence can be recorded and inspected without the
     evidence.getByText('The broker asks 1200 credits.'),
   ).toBeVisible();
 
+  await openIndex(page);
   await page.getByLabel('New subject name').fill('Haven');
   await page.getByLabel('Source description').fill('Survey crew');
   await page.getByLabel('Source type').selectOption('survey');
@@ -343,7 +382,9 @@ test('reports and conflicting evidence can be recorded and inspected without the
   ] as const)
     await page.getByLabel(axis, { exact: true }).fill(value);
   await page.getByRole('button', { name: 'Record report' }).click();
+  await openInspector(page);
   await expect(page.getByRole('heading', { name: 'Haven (2)' })).toBeVisible();
+  await openInspector(page);
   await page.getByText('Reports & sources').click();
   await expect(
     page
@@ -353,10 +394,12 @@ test('reports and conflicting evidence can be recorded and inspected without the
   await expect(
     page.getByText('Declared location:', { exact: false }),
   ).toContainText('Quay');
+  await openIndex(page);
   await page
     .getByRole('region', { name: 'Known places' })
     .getByRole('button', { name: 'Haven (1)' })
     .click();
+  await openInspector(page);
   await page.getByText('Reports & sources').click();
   evidence = page.getByRole('region', { name: 'Reports and evidence' });
   await expect(
