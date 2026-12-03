@@ -74,6 +74,7 @@ export function validateSnapshot(
     validateProfileValue(id, system.profile.characteristics[id] as never);
   if (!Array.isArray(system.places) || !Array.isArray(system.relationships))
     throw new Error('Invalid system topology');
+  const relationships = system.relationships;
   const ids = new Set<string>();
   for (const place of system.places) {
     if (
@@ -100,6 +101,21 @@ export function validateSnapshot(
     )
       throw new Error('Invalid system relationship');
   }
+  if (
+    !system.places.some((place) => place.kind === 'star') ||
+    !system.places.some((place) => place.kind === 'world') ||
+    !system.places.some(
+      (place) => place.kind === 'secondary' || place.kind === 'gasGiant',
+    ) ||
+    system.places.length < 3 ||
+    system.relationships.length < 2 ||
+    !system.places
+      .filter((place) => place.kind !== 'star')
+      .every((place) =>
+        relationships.some((relationship) => relationship.from === place.id),
+      )
+  )
+    throw new Error('Incomplete system topology');
   if (
     !object(value.state) ||
     !object(value.state.knowledge) ||
@@ -166,6 +182,7 @@ export function validateSnapshot(
   };
   merge(knowledge, { claims: context.allowedClaims as Knowledge['claims'] });
   const offers = new Set<string>();
+  const pending: Partial<Knowledge>[] = [];
   for (const disclosure of context.disclosures ?? []) {
     if (
       !object(disclosure) ||
@@ -184,9 +201,34 @@ export function validateSnapshot(
     const key = JSON.stringify([disclosure.location, disclosure.id]);
     if (offers.has(key)) throw new Error('Duplicate local disclosure');
     offers.add(key);
-    const expanded = merge(knowledge, disclosure.change as Partial<Knowledge>);
-    for (const subject of expanded.subjects)
-      if (subject.objective !== undefined && !ids.has(subject.objective))
-        throw new Error('Unknown local objective identity');
+    const change = disclosure.change as Partial<Knowledge>;
+    if (acquired.has(JSON.stringify([disclosure.id, disclosure.revision]))) {
+      const expanded = merge(knowledge, change);
+      if (
+        !equalRecord(expanded, {
+          ...knowledge,
+          evidenceLinks: knowledge.evidenceLinks ?? [],
+        })
+      )
+        throw new Error('Acquired disclosure additions missing');
+    }
+    pending.push(change);
   }
+  let expanded = knowledge;
+  while (pending.length) {
+    let progressed = false;
+    for (let i = pending.length - 1; i >= 0; i--) {
+      try {
+        expanded = merge(expanded, pending[i]!);
+        pending.splice(i, 1);
+        progressed = true;
+      } catch {
+        // Another offer may supply the missing references.
+      }
+    }
+    if (!progressed) throw new Error('Invalid local additions');
+  }
+  for (const subject of expanded.subjects)
+    if (subject.objective !== undefined && !ids.has(subject.objective))
+      throw new Error('Unknown local objective identity');
 }

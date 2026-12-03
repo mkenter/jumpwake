@@ -16,7 +16,7 @@ test('atomically stores complete snapshots and rejects aborted, stale and invali
   expect((result.race as string[]).sort()).toEqual(
     ['RevisionConflictError', 'fulfilled'].sort(),
   );
-  expect(result.afterRace).toMatchObject({ revision: 2 });
+  expect(result.candidates).toContainEqual(result.afterRace);
   expect(result.invalidResult).toBe('rejected');
   expect(result.afterInvalid).toEqual(result.afterRace);
   expect(result.invalidLoad).toBe('rejected');

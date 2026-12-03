@@ -122,6 +122,7 @@ async function exercise() {
       item.status === 'fulfilled' ? 'fulfilled' : item.reason.name,
     ),
     afterRace,
+    candidates: [next, competing],
     invalidResult,
     afterInvalid,
     invalidLoad,

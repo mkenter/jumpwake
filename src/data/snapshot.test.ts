@@ -30,6 +30,7 @@ describe('snapshot validation', () => {
     value.system.profile.characteristics.size = 10;
     expect(() => validateSnapshot(value)).not.toThrow();
     expect(value.system.profile.characteristics.size).toBe(10);
+    expect(value.system.profile.version).toBe('older');
   });
   it('accepts a disclosure after its additions have been acquired', () => {
     const { system, knowledge, context } = createGeneratedAtlas('test');
@@ -49,6 +50,28 @@ describe('snapshot validation', () => {
       }),
     ).not.toThrow();
   });
+  it('validates offers whose records depend on an earlier offer', () => {
+    const value = snapshot();
+    const offer = value.context.disclosures![0]!;
+    offer.change.sources = [
+      { id: 'dependency', description: 'Terminal', kind: 'survey' },
+    ];
+    value.context.disclosures!.push({
+      ...offer,
+      id: 'dependent',
+      change: {
+        observations: [
+          {
+            id: 'dependent-observation',
+            source: 'dependency',
+            subject: value.state.location,
+            description: 'A report',
+          },
+        ],
+      },
+    });
+    expect(() => validateSnapshot(value)).not.toThrow();
+  });
   it('rejects invalid schema, revision, objective facts, references and knowledge', () => {
     const cases: ((value: ReturnType<typeof snapshot>) => void)[] = [
       (v) => {
@@ -62,6 +85,16 @@ describe('snapshot validation', () => {
       },
       (v) => {
         v.system.relationships[0]!.to = 'missing' as never;
+      },
+      (v) => {
+        v.system.places = [];
+        v.system.relationships = [];
+      },
+      (v) => {
+        const offer = v.context.disclosures![0]!;
+        v.state.acquired = [
+          { id: offer.id, revision: offer.revision },
+        ] as never;
       },
       (v) => {
         v.system.profile.characteristics.size = 99 as never;
