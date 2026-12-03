@@ -6,6 +6,7 @@ import {
   projectAtlas,
   type AtlasView,
   type Claim,
+  type DisclosureState,
   type Knowledge,
   type KnowledgeId,
   type LocalContext,
@@ -33,24 +34,57 @@ function value(claim: Claim): string {
 export function AtlasShell({
   knowledge: initialKnowledge,
   context,
+  initialState,
+  onCommit,
+  locked = false,
 }: {
   knowledge: Knowledge;
   context: LocalContext;
+  initialState?: DisclosureState;
+  onCommit?: (state: DisclosureState) => Promise<void>;
+  locked?: boolean;
 }) {
-  const [disclosureState, setDisclosureState] = useState(() =>
-    declareLocationWithObservations(
-      {
-        knowledge: initialKnowledge,
-        location: context.initialLocation,
-        acquired: [],
-      },
-      { subject: context.initialLocation },
-      context.disclosures ?? [],
-    ),
+  const [disclosureState, setDisclosureState] = useState(
+    () =>
+      initialState ??
+      declareLocationWithObservations(
+        {
+          knowledge: initialKnowledge,
+          location: context.initialLocation,
+          acquired: [],
+        },
+        { subject: context.initialLocation },
+        context.disclosures ?? [],
+      ),
   );
   const { knowledge, location: declared } = disclosureState;
+  const [saving, setSaving] = useState(false);
+  const busy = useRef(false);
+  const commit = (
+    next: DisclosureState,
+    after?: () => void,
+  ): void | Promise<void> => {
+    if (busy.current || locked)
+      throw new Error('Wait for the atlas to be reloaded or saved.');
+    const publish = () => {
+      setDisclosureState(next);
+      after?.();
+    };
+    if (!onCommit) {
+      publish();
+      return;
+    }
+    busy.current = true;
+    setSaving(true);
+    return onCommit(next)
+      .then(publish)
+      .finally(() => {
+        busy.current = false;
+        setSaving(false);
+      });
+  };
   const [selected, setSelected] = useState<KnowledgeId | null>(
-    context.initialLocation,
+    initialState?.location ?? context.initialLocation,
   );
   const [newLabel, setNewLabel] = useState('');
   const view = useMemo(
@@ -133,10 +167,11 @@ export function AtlasShell({
   };
   const record = (report: ReportInput) => {
     const nextKnowledge = applyReport(disclosureState.knowledge, report);
-    setDisclosureState({ ...disclosureState, knowledge: nextKnowledge });
-    setSelected(
-      'new' in report.subject ? report.subject.new : report.subject.existing,
-    );
+    return commit({ ...disclosureState, knowledge: nextKnowledge }, () => {
+      setSelected(
+        'new' in report.subject ? report.subject.new : report.subject.existing,
+      );
+    });
   };
   const declare = (target: { subject: KnowledgeId } | { label: string }) => {
     const result = declareLocationWithObservations(
@@ -144,10 +179,12 @@ export function AtlasShell({
       target,
       context.disclosures ?? [],
     );
-    pendingLocation.current = result.location;
-    setDisclosureState(result);
-    setSelected(result.location);
-    setNewLabel('');
+    const pending = commit(result, () => {
+      pendingLocation.current = result.location;
+      setSelected(result.location);
+      setNewLabel('');
+    });
+    void pending?.catch(() => {});
   };
   return (
     <div className={styles.shell}>
@@ -186,7 +223,10 @@ export function AtlasShell({
               value={newLabel}
               onChange={(event) => setNewLabel(event.target.value)}
             />
-            <button type="submit" disabled={!newLabel.trim()}>
+            <button
+              type="submit"
+              disabled={!newLabel.trim() || saving || locked}
+            >
               Declare new place
             </button>
           </form>
@@ -197,6 +237,7 @@ export function AtlasShell({
               item.id ? [item.id] : [],
             )}
             onRecord={record}
+            disabled={saving || locked}
           />
           <section aria-labelledby="local-information-title">
             <h3 id="local-information-title">Local information</h3>
@@ -228,16 +269,15 @@ export function AtlasShell({
                 <button
                   key={`${id}-${revision}`}
                   type="button"
-                  disabled={acquired}
-                  onClick={() =>
-                    setDisclosureState((state) =>
-                      applyLocalDisclosure(state, disclosures, {
-                        id,
-                        revision,
-                        location: declared,
-                      }),
-                    )
-                  }
+                  disabled={acquired || saving || locked}
+                  onClick={() => {
+                    const next = applyLocalDisclosure(
+                      disclosureState,
+                      disclosures,
+                      { id, revision, location: declared },
+                    );
+                    void commit(next)?.catch(() => {});
+                  }}
                 >
                   {acquired ? 'Consulted' : 'Consult'} {source.description}
                 </button>
@@ -319,7 +359,7 @@ export function AtlasShell({
               <button
                 type="button"
                 onClick={() => declare({ subject: current.id })}
-                disabled={current.id === declared}
+                disabled={current.id === declared || saving || locked}
               >
                 Set as declared location
               </button>

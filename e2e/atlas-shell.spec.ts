@@ -172,6 +172,9 @@ test('legacy URLs and stored planner data leave the atlas unchanged', async ({
     });
   });
   await page.goto('/');
+  await expect(
+    page.getByTestId('atlas-scene').getByText('Main world (approx.)'),
+  ).toBeVisible();
   const baseline = await page.locator('main').innerText();
   for (const url of [
     '/planner',
@@ -179,7 +182,9 @@ test('legacy URLs and stored planner data leave the atlas unchanged', async ({
     '/planner?passage=invalid',
   ]) {
     await page.goto(url);
-    await expect(page.getByLabel('Search the index')).toBeVisible();
+    await expect(
+      page.getByTestId('atlas-scene').getByText('Main world (approx.)'),
+    ).toBeVisible();
     expect(await page.locator('main').innerText()).toBe(baseline);
   }
 });
