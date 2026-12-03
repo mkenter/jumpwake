@@ -1,0 +1,84 @@
+.profile {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #c8b18e;
+  background: #f3efe8;
+}
+.profile h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+.profile p {
+  margin: 0.5rem 0 0;
+}
+.code {
+  font: 700 1.35rem/1.6 monospace;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.slot {
+  position: relative;
+  display: inline-block;
+  text-align: center;
+  min-width: 1ch;
+}
+.slot::after {
+  display: block;
+  font: 0.65rem/1 sans-serif;
+  letter-spacing: 0;
+}
+.established {
+  color: #315b4c;
+}
+.established::after {
+  content: '●';
+}
+.uncertain {
+  color: #805c26;
+}
+.uncertain::after {
+  content: '◇';
+}
+.disputed {
+  color: #963e36;
+}
+.disputed::after {
+  content: '!';
+}
+.unknown {
+  color: #606c70;
+}
+.unknown::after {
+  content: '?';
+}
+.legend {
+  color: #606c70;
+  font-size: 0.75rem;
+}
+.details {
+  margin: 1rem 0;
+}
+.details summary {
+  cursor: pointer;
+}
+.details dl {
+  margin: 0.5rem 0;
+}
+.details dl > div {
+  border-bottom: 1px solid #dcd6c9;
+  padding: 0.5rem 0;
+}
+.details dt {
+  font-weight: bold;
+}
+.details dd {
+  margin: 0;
+}
+.details ul {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+.details small {
+  display: block;
+  color: #606c70;
+}

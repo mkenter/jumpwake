@@ -29,6 +29,7 @@ test('station observations and survey remain available after leaving', async ({
   ).toBeDisabled();
   await index.getByRole('button', { name: 'Haven' }).click();
   const inspector = page.getByRole('region', { name: 'Haven' });
+  await inspector.getByText('Reports & sources').click();
   await expect(
     inspector.locator('dd').filter({ hasText: 'Temperate' }),
   ).toBeVisible();
@@ -62,6 +63,10 @@ test('canvas selection, index and related links share an inspector and survive c
   expect(box).not.toBeNull();
   await page.mouse.click(box!.x - 8, box!.y + 9);
   await expect(page.getByRole('heading', { name: 'Haven' })).toBeFocused();
+  await page
+    .getByRole('region', { name: 'Haven' })
+    .getByText('Reports & sources')
+    .click();
   await expect(
     page.getByText('10, 0, 0', { exact: false }).first(),
   ).toContainText('approximate');
@@ -280,6 +285,7 @@ test('reports and conflicting evidence can be recorded and inspected without the
   await page.getByLabel('Value type').selectOption('number');
   await page.getByLabel('Value', { exact: true }).fill('1200');
   await page.getByRole('button', { name: 'Record report' }).click();
+  await page.getByText('Reports & sources').click();
   let evidence = page.getByRole('region', { name: 'Reports and evidence' });
   await expect(
     evidence.getByText('The broker asks 1200 credits.'),
@@ -333,6 +339,7 @@ test('reports and conflicting evidence can be recorded and inspected without the
     await page.getByLabel(axis, { exact: true }).fill(value);
   await page.getByRole('button', { name: 'Record report' }).click();
   await expect(page.getByRole('heading', { name: 'Haven (2)' })).toBeVisible();
+  await page.getByText('Reports & sources').click();
   await expect(
     page
       .getByRole('region', { name: 'Reports and evidence' })
@@ -345,6 +352,7 @@ test('reports and conflicting evidence can be recorded and inspected without the
     .getByRole('region', { name: 'Known places' })
     .getByRole('button', { name: 'Haven (1)' })
     .click();
+  await page.getByText('Reports & sources').click();
   evidence = page.getByRole('region', { name: 'Reports and evidence' });
   await expect(
     evidence.getByText('The broker asks 1200 credits.'),
