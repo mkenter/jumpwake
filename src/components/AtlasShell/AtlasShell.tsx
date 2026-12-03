@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   declareLocationWithObservations,
   projectAtlas,
@@ -60,9 +60,19 @@ export function AtlasShell({
   const [failed, setFailed] = useState(false);
   const navigation = useRef<AtlasNavigation | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const pendingLocation = useRef<KnowledgeId | null>(null);
   const placed = new Set(layoutAtlas(view).bodies.map((body) => body.id));
   const current = view.subjects.find((subject) => subject.id === selected);
   const location = view.subjects.find((subject) => subject.id === declared);
+  useEffect(() => {
+    const id = pendingLocation.current;
+    if (!id) return;
+    pendingLocation.current = null;
+    if (layoutAtlas(view).bodies.some((body) => body.id === id))
+      navigation.current?.focus(id);
+    else navigation.current?.reset();
+    heading.current?.focus();
+  }, [view, disclosureState]);
   const search = query.trim().toLocaleLowerCase();
   const filtered = view.subjects.filter(
     (subject) =>
@@ -106,9 +116,10 @@ export function AtlasShell({
       target,
       context.disclosures ?? [],
     );
+    pendingLocation.current = result.location;
     setDisclosureState(result);
+    setSelected(result.location);
     setNewLabel('');
-    returnToLocation(result.location);
   };
   return (
     <div className={styles.shell}>

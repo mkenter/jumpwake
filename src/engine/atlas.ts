@@ -32,6 +32,8 @@ export interface Observation {
 export interface Disclosure {
   id: KnowledgeId;
   objective?: ObjectiveId;
+  /** A user-created label has no authored location identity. */
+  declaredLabel?: true;
 }
 export interface Relationship {
   from: KnowledgeId;
@@ -163,7 +165,7 @@ export function declareLocation(
   return {
     location,
     knowledge: acquireKnowledge(knowledge, {
-      subjects: [{ id: location }],
+      subjects: [{ id: location, declaredLabel: true }],
       claims: [
         {
           id: `declared-name-${suffix}`,
@@ -219,16 +221,21 @@ function applyDisclosure(
   state: DisclosureState,
   disclosures: readonly LocalDisclosure[],
   request: { id: string; revision: string; location: KnowledgeId },
+  mode: LocalDisclosure['mode'],
 ): DisclosureState {
   if (request.location !== state.location) return state;
+  if (
+    state.knowledge.subjects.find(({ id }) => id === state.location)
+      ?.declaredLabel
+  )
+    return state;
   const matches = disclosures.filter(
-    (item) =>
-      item.id === request.id &&
-      item.revision === request.revision &&
-      item.location === state.location,
+    (item) => item.id === request.id && item.location === state.location,
   );
   if (
     matches.length !== 1 ||
+    matches[0]!.mode !== mode ||
+    matches[0]!.revision !== request.revision ||
     state.acquired.some(
       (item) => item.id === request.id && item.revision === request.revision,
     )
@@ -249,6 +256,11 @@ export function eligibleLocalSources(
   state: DisclosureState,
   disclosures: readonly LocalDisclosure[],
 ): readonly { id: string; revision: string }[] {
+  if (
+    state.knowledge.subjects.find(({ id }) => id === state.location)
+      ?.declaredLabel
+  )
+    return [];
   return disclosures
     .filter(
       (item) =>
@@ -256,10 +268,7 @@ export function eligibleLocalSources(
         item.location === state.location &&
         disclosures.filter(
           (candidate) =>
-            candidate.mode === 'consultation' &&
-            candidate.location === state.location &&
-            candidate.id === item.id &&
-            candidate.revision === item.revision,
+            candidate.location === state.location && candidate.id === item.id,
         ).length === 1,
     )
     .map(({ id, revision }) => ({ id, revision }));
@@ -270,11 +279,7 @@ export function applyLocalDisclosure(
   disclosures: readonly LocalDisclosure[],
   request: { id: string; revision: string; location: KnowledgeId },
 ): DisclosureState {
-  return applyDisclosure(
-    state,
-    disclosures.filter((item) => item.mode === 'consultation'),
-    request,
-  );
+  return applyDisclosure(state, disclosures, request, 'consultation');
 }
 
 /** Acquire direct observations as part of a declaration. */
@@ -290,11 +295,7 @@ export function declareLocationWithObservations(
       disclosure.mode === 'observation' &&
       disclosure.location === next.location
     ) {
-      next = applyDisclosure(
-        next,
-        disclosures.filter((item) => item.mode === 'observation'),
-        disclosure,
-      );
+      next = applyDisclosure(next, disclosures, disclosure, 'observation');
     }
   }
   return next;

@@ -1,26 +1,37 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { STARTER_CONTEXT, STARTER_KNOWLEDGE } from '../../data/starterAtlas';
 import { type KnowledgeId } from '../../engine/atlas';
 import { AtlasShell } from './AtlasShell';
+import type { AtlasNavigation } from '../AtlasScene';
+
+const navigation = vi.hoisted(() => ({ focus: vi.fn(), reset: vi.fn() }));
 
 vi.mock('../AtlasNavigator', () => ({
   AtlasNavigator: ({
     onSelect,
     onFailure,
+    onReady,
   }: {
     onSelect: (id: KnowledgeId) => void;
     onFailure: (error: Error) => void;
-  }) => (
-    <div>
-      <button onClick={() => onSelect('world' as KnowledgeId)}>
-        Pick world
-      </button>
-      <button onClick={() => onFailure(new Error('lost'))}>
-        Lose graphics
-      </button>
-    </div>
-  ),
+    onReady: (navigation: AtlasNavigation | null, scene: null) => void;
+  }) => {
+    useEffect(() => {
+      onReady(navigation as unknown as AtlasNavigation, null);
+    }, [onReady]);
+    return (
+      <div>
+        <button onClick={() => onSelect('world' as KnowledgeId)}>
+          Pick world
+        </button>
+        <button onClick={() => onFailure(new Error('lost'))}>
+          Lose graphics
+        </button>
+      </div>
+    );
+  },
 }));
 
 describe('AtlasShell', () => {
@@ -164,5 +175,45 @@ describe('AtlasShell', () => {
       screen.getByRole('button', { name: 'Set as declared location' }),
     );
     expect(screen.getAllByText(/Seen on arrival/)).toHaveLength(1);
+  });
+  it('focuses a location positioned by its declaration observation', () => {
+    navigation.focus.mockClear();
+    navigation.reset.mockClear();
+    const moon = 'moon' as KnowledgeId;
+    const context = {
+      ...STARTER_CONTEXT,
+      disclosures: [
+        {
+          id: 'moon-position',
+          revision: '1',
+          location: moon,
+          mode: 'observation' as const,
+          change: {
+            claims: [
+              {
+                id: 'observed-moon-position',
+                subject: moon,
+                field: 'position' as const,
+                value: [11, 0, 0] as const,
+                precision: 'exact' as const,
+                evidence: ['survey-record'],
+              },
+            ],
+          },
+        },
+      ],
+    };
+    render(<AtlasShell knowledge={STARTER_KNOWLEDGE} context={context} />);
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Known places' })).getByRole(
+        'button',
+        { name: 'Lantern' },
+      ),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Set as declared location' }),
+    );
+    expect(navigation.focus).toHaveBeenCalledWith(moon);
+    expect(navigation.reset).not.toHaveBeenCalled();
   });
 });
