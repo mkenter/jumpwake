@@ -110,3 +110,47 @@ test('profile stays compact on desktop and mobile', async ({ page }) => {
     ).toBeLessThanOrEqual(width);
   }
 });
+
+test('untyped places stay unclassified and gas giant reports require an explicit value', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByLabel('Declare an unlisted place').fill('Uncharted');
+  await page.getByRole('button', { name: 'Declare new place' }).click();
+  const inspector = page.getByRole('region', { name: 'Uncharted' });
+  await expect(
+    inspector.getByRole('region', { name: 'World profile' }),
+  ).toHaveCount(0);
+  await page.getByText('Record a report', { exact: true }).click();
+  await page
+    .getByRole('combobox', { name: 'Subject', exact: true })
+    .selectOption({ label: 'Uncharted' });
+  await page.getByLabel('Source description').fill('Observer');
+  await page.getByLabel('Original report').fill('No giant seen.');
+  await page.getByLabel('Structured assertion').selectOption('profile');
+  await page
+    .getByRole('combobox', { name: /^Characteristic/ })
+    .selectOption('gasGiant');
+  await expect(
+    page.getByRole('combobox', { name: 'Value', exact: true }),
+  ).toHaveValue('');
+  await page.getByRole('button', { name: 'Record report' }).click();
+  await expect(page.getByRole('alert')).toContainText('Choose yes or no.');
+  await expect(
+    inspector.getByRole('region', { name: 'World profile' }),
+  ).toHaveCount(0);
+  await page
+    .getByRole('combobox', { name: 'Value', exact: true })
+    .selectOption('false');
+  await page.getByRole('button', { name: 'Record report' }).click();
+  await expect(inspector.getByText(/Gas giant:/)).toContainText(
+    'No (uncertain)',
+  );
+  await expect(
+    inspector.getByRole('img', { name: 'Size: unknown' }),
+  ).toBeVisible();
+  await inspector.getByText('World details').click();
+  await expect(
+    inspector.locator('li').filter({ hasText: 'Absent' }),
+  ).toBeVisible();
+});

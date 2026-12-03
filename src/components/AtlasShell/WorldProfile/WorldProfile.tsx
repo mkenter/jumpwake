@@ -8,7 +8,7 @@ import {
 import styles from './WorldProfile.module.css';
 
 function readable(slot: ProfileSlot, value: Claim['value']): string {
-  if (slot.field === 'gasGiant') return value ? 'Present' : 'None reported';
+  if (slot.field === 'gasGiant') return value ? 'Present' : 'Absent';
   if (slot.field === 'starport') {
     const descriptions: Record<string, string> = {
       A: 'excellent installation',
@@ -35,6 +35,9 @@ function readable(slot: ProfileSlot, value: Claim['value']): string {
     'exotic',
     'corrosive',
     'insidious',
+    'dense atmosphere, breathable at high elevations',
+    'ellipsoid-world atmosphere',
+    'thin atmosphere, breathable at low elevations',
   ];
   const governments = [
     'no government structure',
@@ -51,6 +54,8 @@ function readable(slot: ProfileSlot, value: Claim['value']): string {
     'non-charismatic leader',
     'charismatic oligarchy',
     'religious dictatorship',
+    'religious autocracy',
+    'totalitarian oligarchy',
   ];
   let meaning = '';
   if (slot.field === 'size')
@@ -108,6 +113,7 @@ export function WorldProfile({
             <span key={slot.field}>
               {index === 7 && <span aria-hidden="true">-</span>}
               <span
+                role="img"
                 className={clsx(styles.slot, styles[slot.status])}
                 aria-label={`${slot.label}: ${slot.status}${slot.status === 'unknown' || slot.status === 'disputed' ? '' : `, ${readable(slot, slot.claims[0]!.value)}`}`}
               >

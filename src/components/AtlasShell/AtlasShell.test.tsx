@@ -334,6 +334,9 @@ describe('report entry and evidence', () => {
       fireEvent.change(screen.getByLabelText('Value type'), {
         target: { value: 'boolean' },
       });
+      fireEvent.change(screen.getByLabelText('Value'), {
+        target: { value: 'true' },
+      });
       fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
       expect(screen.getByRole('alert')).toHaveTextContent(
         'Name and kind properties require text values.',
@@ -611,6 +614,61 @@ describe('world profile presentation', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('does not present an untyped declared place as a world', () => {
+    render(
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
+    );
+    fireEvent.change(screen.getByLabelText('Declare an unlisted place'), {
+      target: { value: 'Uncharted' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Declare new place' }));
+    const inspector = screen.getByRole('region', { name: 'Uncharted' });
+    expect(
+      within(inspector).queryByRole('region', { name: 'World profile' }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(inspector).queryByText('World details'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('requires an explicit gas giant value before recording a report', () => {
+    render(
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
+    );
+    fireEvent.click(screen.getByText('Record a report'));
+    fireEvent.change(screen.getByLabelText('New subject name'), {
+      target: { value: 'Uncharted' },
+    });
+    fireEvent.change(screen.getByLabelText('Source description'), {
+      target: { value: 'Observer' },
+    });
+    fireEvent.change(screen.getByLabelText('Original report'), {
+      target: { value: 'No giant was observed.' },
+    });
+    fireEvent.change(screen.getByLabelText('Structured assertion'), {
+      target: { value: 'profile' },
+    });
+    fireEvent.change(screen.getByLabelText('Characteristic'), {
+      target: { value: 'gasGiant' },
+    });
+    expect(screen.getByLabelText('Value', { exact: true })).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose yes or no.');
+    expect(
+      screen.queryByRole('region', { name: 'Uncharted' }),
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Value', { exact: true }), {
+      target: { value: 'false' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    const inspector = screen.getByRole('region', { name: 'Uncharted' });
+    expect(within(inspector).getByText(/Gas giant:/)).toHaveTextContent(
+      'No (uncertain)',
+    );
+    fireEvent.click(within(inspector).getByText('World details'));
+    expect(within(inspector).getByText('Absent')).toBeInTheDocument();
+  });
+
   it('records partial canonical values, rejects invalid values and retains conflicting corrections across navigation', () => {
     render(
       <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
@@ -721,7 +779,7 @@ it('keeps the entire player view unchanged when undisclosed offer contents diffe
     revision: '1',
     location: STARTER_CONTEXT.initialLocation,
     mode: 'consultation' as const,
-    source: 'unknown-source',
+    source: 'survey',
     change: {
       claims: [
         {
@@ -743,6 +801,9 @@ it('keeps the entire player view unchanged when undisclosed offer contents diffe
       }}
     />,
   );
+  expect(
+    screen.getByRole('button', { name: 'Consult Starter survey' }),
+  ).toBeInTheDocument();
   const before = first.container.innerHTML;
   first.rerender(
     <AtlasShell

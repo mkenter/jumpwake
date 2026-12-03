@@ -329,10 +329,9 @@ export function AtlasShell({
                   on.
                 </p>
               )}
-              {(!current.claims.some((claim) => claim.field === 'kind') ||
-                current.claims.some(
-                  (claim) => claim.field === 'kind' && claim.value === 'world',
-                ) ||
+              {(current.claims.some(
+                (claim) => claim.field === 'kind' && claim.value === 'world',
+              ) ||
                 current.claims.some((claim) =>
                   isProfileField(claim.field),
                 )) && (

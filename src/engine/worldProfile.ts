@@ -72,7 +72,10 @@ export function profileSlots(
             const observation = view.observations.find(
               (item) => item.id === id,
             );
-            return observation ? [observation.source] : [];
+            return observation &&
+              (!observation.subject || observation.subject === claim.subject)
+              ? [observation.source]
+              : [];
           }),
         ),
       );
@@ -86,7 +89,11 @@ export function profileSlots(
             const source = view.sources.find(
               (item) => item.id === observation?.source,
             );
-            return source?.kind === 'survey' || source?.kind === 'firsthand';
+            return (
+              (!observation?.subject ||
+                observation.subject === claim.subject) &&
+              (source?.kind === 'survey' || source?.kind === 'firsthand')
+            );
           }),
       );
       status =
@@ -120,9 +127,10 @@ export function profileContext(slots: readonly ProfileSlot[]): string {
   const phrases: string[] = [];
   if (known('size') === 0)
     phrases.push('The records describe a small body or belt.');
-  if (known('atmosphere') === 0) phrases.push('It has no atmosphere.');
+  if (known('atmosphere') === 0)
+    phrases.push('The acquired reports describe no atmosphere.');
   else if (known('atmosphere') === 1)
-    phrases.push('It has a trace atmosphere.');
+    phrases.push('The acquired reports describe a trace atmosphere.');
   if (known('population') === 0)
     phrases.push('The acquired records describe an uninhabited world.');
   else if (typeof known('population') === 'number')

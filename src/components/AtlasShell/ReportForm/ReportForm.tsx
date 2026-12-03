@@ -139,6 +139,8 @@ export function ReportForm({
         });
       let assertionId = '';
       if (assertion === 'property' || assertion === 'profile') {
+        if (field.trim() && valueType === 'boolean' && !text('value'))
+          throw new Error('Choose yes or no.');
         if (!field.trim() || !text('value'))
           throw new Error('Enter a property and value.');
         if (field.trim().toLowerCase() === 'position')
@@ -384,7 +386,8 @@ export function ReportForm({
             <label>
               Value
               {valueType === 'boolean' ? (
-                <select name="value">
+                <select name="value" defaultValue="">
+                  <option value="">Choose yes or no</option>
                   <option value="true">Yes</option>
                   <option value="false">No</option>
                 </select>
