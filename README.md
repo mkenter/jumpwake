@@ -12,7 +12,7 @@ The earlier route planner is retired. Its source remains available in Git histor
 
 The engine can record attributed report text and structured claims against existing or provisional knowledge subjects. Reports retain their wording, optional date and precision, and explicit references, corrections, corroborations, and identity links; they do not alter objective facts or merge subjects. Conflicting positions remain unplaced. Use the index to record reports for known or new subjects, including structured assertions and explicit evidence links. The inspector shows original reports, sources, and links; reports last for the current session.
 
-The engine can generate a complete objective main-world characteristic profile from a seed and a version. Numeric characteristics use compact, individually addressable values; generation does not disclose them to players or create atlas topology.
+The engine can generate a complete objective main-world characteristic profile from a seed and a version. Numeric characteristics use compact, individually addressable values; generation does not disclose them to players. A separate system generator composes the profile into a schematic star, main world, and secondary place, with a gas giant when indicated; it does not acquire player knowledge.
 
 ## Run locally
 
