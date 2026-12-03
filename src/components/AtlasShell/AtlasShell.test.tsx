@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { STARTER_CONTEXT, STARTER_KNOWLEDGE } from '../../data/starterAtlas';
@@ -821,4 +821,76 @@ it('keeps the entire player view unchanged when undisclosed offer contents diffe
     />,
   );
   expect(first.container.innerHTML).toBe(before);
+});
+
+describe('durable commands', () => {
+  it('publishes a declaration and its direct observation only after the same save succeeds', async () => {
+    const moon = 'moon' as KnowledgeId;
+    const context = {
+      ...STARTER_CONTEXT,
+      disclosures: [
+        ...(STARTER_CONTEXT.disclosures ?? []),
+        {
+          id: 'arrival',
+          revision: '1',
+          location: moon,
+          mode: 'observation' as const,
+          change: {
+            observations: [
+              {
+                id: 'arrival-report',
+                source: 'survey',
+                subject: moon,
+                description: 'Arrival observation.',
+              },
+            ],
+          },
+        },
+      ],
+    };
+    let finish!: () => void;
+    const onCommit = vi.fn<
+      (state: import('../../engine/atlas').DisclosureState) => Promise<void>
+    >(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    render(
+      <AtlasShell
+        knowledge={STARTER_KNOWLEDGE}
+        context={context}
+        onCommit={onCommit}
+      />,
+    );
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Known places' })).getByRole(
+        'button',
+        { name: 'Lantern' },
+      ),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Set as declared location' }),
+    );
+    expect(screen.getByText(/Declared location:/)).toHaveTextContent('Quay');
+    expect(screen.queryByText('Arrival observation.')).not.toBeInTheDocument();
+    expect(onCommit).toHaveBeenCalledOnce();
+    const proposed = onCommit.mock
+      .calls[0]![0] as unknown as import('../../engine/atlas').DisclosureState;
+    expect(proposed.location).toBe(moon);
+    expect(
+      proposed.knowledge.observations.some(
+        (item) => item.id === 'arrival-report',
+      ),
+    ).toBe(true);
+    expect(proposed.acquired).toContainEqual({ id: 'arrival', revision: '1' });
+    await act(async () => {
+      finish();
+    });
+    expect(screen.getByText(/Declared location:/)).toHaveTextContent('Lantern');
+    expect(screen.getAllByText('Arrival observation.').length).toBeGreaterThan(
+      0,
+    );
+  });
 });
