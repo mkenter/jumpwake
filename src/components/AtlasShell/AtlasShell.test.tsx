@@ -35,6 +35,96 @@ vi.mock('../AtlasNavigator', () => ({
 }));
 
 describe('AtlasShell', () => {
+  it('offers disclosed local sources and keeps acquired survey content inspectable after departure', () => {
+    render(
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
+    );
+    const local = screen.getByRole('region', { name: 'Local information' });
+    expect(within(local).getByText(/station sign points/)).toBeInTheDocument();
+    expect(within(local).getByText('Quay station sign')).toBeInTheDocument();
+    expect(screen.queryByText(/temperate world/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Veil')).not.toBeInTheDocument();
+    const consult = within(local).getByRole('button', {
+      name: 'Consult Quay survey terminal',
+    });
+    consult.focus();
+    fireEvent.click(consult);
+    expect(
+      within(local).getByRole('button', {
+        name: 'Consulted Quay survey terminal',
+      }),
+    ).toBeDisabled();
+    fireEvent.click(screen.getByText('Pick world'));
+    const inspector = screen.getByRole('region', { name: 'Haven' });
+    expect(
+      within(inspector).getAllByText(/terminal survey describes Haven/).length,
+    ).toBeGreaterThan(0);
+    expect(
+      within(inspector).getAllByText(/Quay survey terminal/).length,
+    ).toBeGreaterThan(0);
+    fireEvent.click(
+      within(inspector).getByRole('button', {
+        name: 'Set as declared location',
+      }),
+    );
+    expect(
+      within(local).queryByRole('button', { name: /survey terminal/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(inspector).getAllByText(/terminal survey describes Haven/).length,
+    ).toBeGreaterThan(0);
+  });
+  it('does not expose a source offer until its source is known or at another location', () => {
+    const context = {
+      ...STARTER_CONTEXT,
+      disclosures: (STARTER_CONTEXT.disclosures ?? []).filter(
+        (item) => item.mode === 'consultation',
+      ),
+    };
+    render(<AtlasShell knowledge={STARTER_KNOWLEDGE} context={context} />);
+    expect(
+      screen.queryByRole('button', { name: /survey terminal/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/temperate world/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Veil')).not.toBeInTheDocument();
+  });
+  it('does not change the local preview for undisclosed offers or their contents', () => {
+    const { rerender } = render(
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
+    );
+    const local = screen.getByRole('region', { name: 'Local information' });
+    const preview = local.textContent;
+    const hidden = {
+      id: 'hidden-offer',
+      revision: '1',
+      location: STARTER_CONTEXT.initialLocation,
+      mode: 'consultation' as const,
+      source: 'hidden-source',
+      change: {
+        sources: [{ id: 'hidden-source', description: 'Secret archive' }],
+        observations: [
+          {
+            id: 'hidden-report',
+            source: 'hidden-source',
+            description: 'Veil is nearby',
+          },
+        ],
+      },
+    };
+    rerender(
+      <AtlasShell
+        knowledge={STARTER_KNOWLEDGE}
+        context={{
+          ...STARTER_CONTEXT,
+          disclosures: [...(STARTER_CONTEXT.disclosures ?? []), hidden],
+        }}
+      />,
+    );
+    expect(local.textContent).toBe(preview);
+    expect(
+      screen.queryByText(/Secret archive|Veil is nearby/),
+    ).not.toBeInTheDocument();
+  });
   it('provides access to legal notices from the atlas', () => {
     render(
       <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,

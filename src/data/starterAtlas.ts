@@ -111,4 +111,61 @@ export const STARTER_KNOWLEDGE: Knowledge = {
 export const STARTER_CONTEXT: LocalContext = {
   initialLocation: known('station'),
   allowedClaims: [],
+  disclosures: [
+    {
+      id: 'quay-arrival',
+      revision: '1',
+      location: known('station'),
+      mode: 'observation',
+      change: {
+        sources: [
+          {
+            id: 'quay-sign',
+            description: 'Quay station sign',
+            kind: 'firsthand',
+          },
+          {
+            id: 'quay-terminal',
+            description: 'Quay survey terminal',
+            kind: 'survey',
+          },
+        ],
+        observations: [
+          {
+            id: 'quay-sign-observation',
+            source: 'quay-sign',
+            subject: known('station'),
+            description: 'The station sign points to a public survey terminal.',
+          },
+        ],
+      },
+    },
+    {
+      id: 'quay-survey',
+      revision: '1',
+      location: known('station'),
+      mode: 'consultation',
+      source: 'quay-terminal',
+      change: {
+        observations: [
+          {
+            id: 'quay-survey-record',
+            source: 'quay-terminal',
+            subject: known('world'),
+            description:
+              'The terminal survey describes Haven as a temperate world.',
+          },
+        ],
+        claims: [
+          {
+            id: 'haven-climate',
+            subject: known('world'),
+            field: 'climate',
+            value: 'Temperate',
+            evidence: ['quay-survey-record'],
+          },
+        ],
+      },
+    },
+  ],
 };
