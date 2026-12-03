@@ -219,6 +219,46 @@ describe('AtlasShell', () => {
 });
 
 describe('report entry and evidence', () => {
+  it.each(['name', 'kind'])(
+    'rejects non-text values for %s before recording',
+    (field) => {
+      render(
+        <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
+      );
+      fireEvent.click(screen.getByText('Record a report'));
+      fireEvent.change(screen.getByLabelText('Subject'), {
+        target: { value: 'world' },
+      });
+      fireEvent.change(screen.getByLabelText('Source description'), {
+        target: { value: 'A contact' },
+      });
+      fireEvent.change(screen.getByLabelText('Original report'), {
+        target: { value: 'Original wording' },
+      });
+      fireEvent.change(screen.getByLabelText('Structured assertion'), {
+        target: { value: 'property' },
+      });
+      fireEvent.change(screen.getByLabelText('Property'), {
+        target: { value: field },
+      });
+      fireEvent.change(screen.getByLabelText('Value type'), {
+        target: { value: 'boolean' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Name and kind properties require text values.',
+      );
+      expect(screen.queryByText('Original wording')).not.toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText('Value type'), {
+        target: { value: 'text' },
+      });
+      fireEvent.change(screen.getByLabelText('Value', { exact: true }), {
+        target: { value: 'New value' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+      expect(screen.getByRole('status')).toHaveTextContent('Report recorded');
+    },
+  );
   it('validates without changing knowledge and preserves a corrected report with its source', () => {
     render(
       <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,

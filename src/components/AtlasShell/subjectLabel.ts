@@ -14,8 +14,25 @@ export function subjectLabel(
   subjects: AtlasView['subjects'],
 ): string {
   const name = subjectName(subject);
-  const matches = subjects.filter((item) => subjectName(item) === name);
-  return matches.length > 1
-    ? `${name} (${matches.findIndex((item) => item.id === subject.id) + 1})`
-    : name;
+  const names = subjects.map(subjectName);
+  const counts = new Map<string, number>();
+  for (const itemName of names)
+    counts.set(itemName, (counts.get(itemName) ?? 0) + 1);
+  if ((counts.get(name) ?? 0) <= 1) return name;
+
+  // Reserve literal names as well as generated labels, so a name such as
+  // "Orion (1)" cannot be mistaken for a numbered namesake of "Orion".
+  const used = new Set(names);
+  const nextSuffix = new Map<string, number>();
+  for (const [index, item] of subjects.entries()) {
+    const itemName = names[index]!;
+    if (counts.get(itemName) === 1) continue;
+    let suffix = nextSuffix.get(itemName) ?? 1;
+    while (used.has(`${itemName} (${suffix})`)) suffix++;
+    nextSuffix.set(itemName, suffix + 1);
+    const label = `${itemName} (${suffix})`;
+    used.add(label);
+    if (item.id === subject.id) return label;
+  }
+  return name;
 }

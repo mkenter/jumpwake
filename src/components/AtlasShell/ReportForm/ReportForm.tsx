@@ -139,6 +139,8 @@ export function ReportForm({
         if (field.trim().toLowerCase() === 'position')
           throw new Error('Use the position option for coordinates.');
         const rawValue = text('value');
+        if (['name', 'kind'].includes(field.trim()) && valueType !== 'text')
+          throw new Error('Name and kind properties require text values.');
         if (valueType === 'number' && !Number.isFinite(Number(rawValue)))
           throw new Error('Enter a finite number.');
         const propertyValue =
