@@ -74,9 +74,9 @@ export function validateSnapshot(
     validateProfileValue(id, system.profile.characteristics[id] as never);
   if (!Array.isArray(system.places) || !Array.isArray(system.relationships))
     throw new Error('Invalid system topology');
-  const relationships = system.relationships;
   const places = system.places;
   const ids = new Set<string>();
+  const stars = new Set<string>();
   for (const place of system.places) {
     if (
       !object(place) ||
@@ -89,7 +89,9 @@ export function validateSnapshot(
     )
       throw new Error('Invalid system place');
     ids.add(place.id);
+    if (place.kind === 'star') stars.add(place.id);
   }
+  const orbitingStars = new Set<string>();
   for (const relationship of system.relationships) {
     if (
       !object(relationship) ||
@@ -101,6 +103,7 @@ export function validateSnapshot(
       relationship.kind !== 'orbits'
     )
       throw new Error('Invalid system relationship');
+    if (stars.has(relationship.to)) orbitingStars.add(relationship.from);
   }
   if (
     !system.places.some((place) => place.kind === 'star') ||
@@ -110,18 +113,9 @@ export function validateSnapshot(
     ) ||
     system.places.length < 3 ||
     system.relationships.length < 2 ||
-    !system.places
-      .filter((place) => place.kind !== 'star')
-      .every((place) =>
-        relationships.some(
-          (relationship) =>
-            relationship.from === place.id &&
-            places.some(
-              (target) =>
-                target.id === relationship.to && target.kind === 'star',
-            ),
-        ),
-      )
+    !places.every(
+      (place) => place.kind === 'star' || orbitingStars.has(place.id),
+    )
   )
     throw new Error('Incomplete system topology');
   if (

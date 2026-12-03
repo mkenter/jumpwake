@@ -34,3 +34,10 @@
   max-width: 100%;
   font: inherit;
 }
+
+@media (max-width: 880px) {
+  .backup {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+}
