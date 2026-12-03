@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STARTER_CONTEXT, STARTER_KNOWLEDGE } from '../data/starterAtlas';
-import { projectAtlas } from './atlas';
+import { STARTER_ATLAS } from '../data/starterAtlas';
 import { generateSystem } from './system';
 import { generateWorldCharacteristics } from './worldCharacteristics';
 
@@ -29,19 +28,12 @@ describe('generated systems', () => {
     expect(presence.size).toBe(2);
     expect(zeros).toBe(true);
   });
-  it('keeps concealed profiles out of player views', () => {
+  it('uses distinct stable IDs for different seeds', () => {
     const first = generateSystem('0');
     const second = generateSystem('1');
-    expect(first.profile.characteristics).not.toEqual(
-      second.profile.characteristics,
-    );
-    const viewFor = (system: typeof first) => {
-      const knowledge = structuredClone(STARTER_KNOWLEDGE);
-      const before = structuredClone(system);
-      const view = projectAtlas(knowledge, STARTER_CONTEXT);
-      expect(system).toEqual(before);
-      return view;
-    };
-    expect(viewFor(first)).toEqual(viewFor(second));
+    const ids = first.places.map(({ id }) => id);
+    expect(second.places.every(({ id }) => !ids.includes(id))).toBe(true);
+    expect(generateSystem('0').places.map(({ id }) => id)).toEqual(ids);
+    expect(JSON.stringify(STARTER_ATLAS)).not.toContain(ids[0]);
   });
 });

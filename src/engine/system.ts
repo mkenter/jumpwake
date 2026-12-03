@@ -26,11 +26,14 @@ export function generateSystem(seed: string): MaterializedSystem {
     ...generated,
     characteristics: Object.freeze({ ...generated.characteristics }),
   });
-  const star = 'star' as ObjectiveId;
-  const world = 'main-world' as ObjectiveId;
-  const secondary = (
-    profile.characteristics.gasGiant ? 'gas-giant' : 'secondary'
-  ) as ObjectiveId;
+  // Encode UTF-16 code units without hashing so distinct seeds cannot collide.
+  const namespace = `generated-system:${Array.from(
+    { length: seed.length },
+    (_, i) => seed.charCodeAt(i).toString(16).padStart(4, '0'),
+  ).join('')}`;
+  const star = `${namespace}:star` as ObjectiveId;
+  const world = `${namespace}:main-world` as ObjectiveId;
+  const secondary = `${namespace}:secondary` as ObjectiveId;
   const places: SystemPlace[] = [
     { id: star, kind: 'star' },
     { id: world, kind: 'world' },
