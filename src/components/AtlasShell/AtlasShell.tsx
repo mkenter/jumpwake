@@ -14,6 +14,8 @@ import { applyReport, type ReportInput } from '../../engine/reports';
 import { AtlasNavigator } from '../AtlasNavigator';
 import { EvidenceDetails } from './EvidenceDetails';
 import { ReportForm } from './ReportForm';
+import { WorldProfile } from './WorldProfile';
+import { isProfileField } from '../../engine/worldProfile';
 import { JumpwakeLogo } from '../JumpwakeLogo';
 import type { AtlasNavigation } from '../AtlasScene';
 import { layoutAtlas } from '../AtlasScene/layout';
@@ -202,7 +204,9 @@ export function AtlasShell({
               <ul>
                 {localObservations.map((observation) => (
                   <li key={observation.id}>
-                    {observation.description}
+                    {observation.presentation === 'mechanical-summary'
+                      ? 'A world survey is available in Reports & sources.'
+                      : observation.description}
                     <small className={styles.evidence}>
                       {
                         view.sources.find(
@@ -325,46 +329,39 @@ export function AtlasShell({
                   on.
                 </p>
               )}
-              {current.claims.length === 0 && <p>No details recorded.</p>}
-              <dl className={styles.details}>
-                {current.claims.map((claim) => (
-                  <div key={claim.id}>
-                    <dt>{claim.field}</dt>
-                    <dd>
-                      {value(claim)}{' '}
-                      {claim.precision === 'approximate' && '(approximate)'}
-                      <small>{evidence(claim.evidence)}</small>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              {view.observations.some(
-                (item) => item.subject === current.id,
-              ) && (
-                <>
-                  <h3>Observations</h3>
-                  <ul>
-                    {view.observations
-                      .filter((item) => item.subject === current.id)
-                      .map((item) => (
-                        <li key={item.id}>
-                          {item.description}
-                          <small className={styles.evidence}>
-                            {
-                              view.sources.find(
-                                (source) => source.id === item.source,
-                              )?.description
-                            }
-                          </small>
-                        </li>
-                      ))}
-                  </ul>
-                </>
+              {(!current.claims.some((claim) => claim.field === 'kind') ||
+                current.claims.some(
+                  (claim) => claim.field === 'kind' && claim.value === 'world',
+                ) ||
+                current.claims.some((claim) =>
+                  isProfileField(claim.field),
+                )) && (
+                <WorldProfile
+                  key={current.id}
+                  claims={current.claims}
+                  view={view}
+                />
               )}
               {!current.claims.some((claim) => claim.field === 'position') && (
                 <p>Position unknown</p>
               )}
-              <EvidenceDetails view={view} subject={current.id} />
+              <details key={`reports-${current.id}`}>
+                <summary>Reports &amp; sources</summary>
+                {current.claims.length === 0 && <p>No details recorded.</p>}
+                <dl className={styles.details}>
+                  {current.claims.map((claim) => (
+                    <div key={claim.id}>
+                      <dt>{claim.field}</dt>
+                      <dd>
+                        {value(claim)}{' '}
+                        {claim.precision === 'approximate' && '(approximate)'}
+                        <small>{evidence(claim.evidence)}</small>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <EvidenceDetails view={view} subject={current.id} />
+              </details>
               <h3>Related places</h3>
               {view.relationships.filter(
                 (relation) =>

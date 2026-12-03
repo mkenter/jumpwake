@@ -59,6 +59,7 @@ test('generated scene and survey use the same known system', async ({
     .getByRole('button', { name: 'Major secondary body' })
     .click();
   const inspector = page.getByRole('region', { name: 'Major secondary body' });
+  await inspector.getByText('Reports & sources').click();
   const report = inspector
     .getByRole('region', { name: 'Reports and evidence' })
     .locator('li')
@@ -75,6 +76,7 @@ test('generated scene and survey use the same known system', async ({
     .getByRole('region', { name: 'Known places' })
     .getByRole('button', { name: 'Major secondary body' })
     .click();
+  await inspector.getByText('Reports & sources').click();
   await expect(report).toContainText('Local survey record');
 });
 
@@ -99,7 +101,9 @@ test('a no-starport opening retains a usable map and survey', async ({
   await expect(scene.getByText('Primary star (approx.)')).toBeVisible();
   await expect(scene.getByText('Main world (approx.)')).toBeVisible();
   const local = page.getByRole('region', { name: 'Local information' });
-  await expect(local).toContainText('starport X');
+  await expect(
+    page.getByLabel('Starport: established, Class X — no starport'),
+  ).toBeVisible();
   await expect(
     local.getByRole('button', { name: 'Consult Local survey record' }),
   ).toBeVisible();

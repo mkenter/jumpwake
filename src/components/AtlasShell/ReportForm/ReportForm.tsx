@@ -1,10 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import type { AtlasView, KnowledgeId, Source } from '../../../engine/atlas';
 import type { ReportInput } from '../../../engine/reports';
+import {
+  PROFILE_FIELDS,
+  isProfileField,
+  validateProfileValue,
+} from '../../../engine/worldProfile';
 import styles from './ReportForm.module.css';
 import { subjectLabel } from '../subjectLabel';
 
-type Assertion = 'none' | 'property' | 'position' | 'relationship';
+type Assertion = 'none' | 'property' | 'profile' | 'position' | 'relationship';
 type Link = 'none' | 'reference' | 'correction' | 'corroboration' | 'identity';
 
 export function ReportForm({
@@ -133,7 +138,7 @@ export function ReportForm({
           value: text('name'),
         });
       let assertionId = '';
-      if (assertion === 'property') {
+      if (assertion === 'property' || assertion === 'profile') {
         if (!field.trim() || !text('value'))
           throw new Error('Enter a property and value.');
         if (field.trim().toLowerCase() === 'position')
@@ -149,6 +154,11 @@ export function ReportForm({
             : valueType === 'boolean'
               ? rawValue === 'true'
               : rawValue;
+        if (isProfileField(field.trim()))
+          validateProfileValue(
+            field.trim() as import('../../../engine/worldProfile').ProfileField,
+            propertyValue,
+          );
         assertionId = id('claim');
         claims.push({
           id: assertionId,
@@ -311,31 +321,66 @@ export function ReportForm({
               setAssertion(e.target.value as Assertion);
               setLink('none');
               setPrecision('exact');
+              setField('');
+              setValueType('text');
             }}
           >
             <option value="none">None</option>
             <option value="property">Property</option>
+            <option value="profile">World profile characteristic</option>
             <option value="position">Position</option>
             <option value="relationship">Relationship</option>
           </select>
         </label>
-        {assertion === 'property' && (
+        {(assertion === 'property' || assertion === 'profile') && (
           <>
-            <label>
-              Property
-              <input value={field} onChange={(e) => setField(e.target.value)} />
-            </label>
-            <label>
-              Value type
-              <select
-                value={valueType}
-                onChange={(e) => setValueType(e.target.value)}
-              >
-                <option value="text">Text</option>
-                <option value="number">Number</option>
-                <option value="boolean">Yes or no</option>
-              </select>
-            </label>
+            {assertion === 'profile' ? (
+              <label>
+                Characteristic
+                <select
+                  value={field}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setField(next);
+                    setValueType(
+                      next === 'gasGiant'
+                        ? 'boolean'
+                        : next === 'starport'
+                          ? 'text'
+                          : 'number',
+                    );
+                  }}
+                >
+                  <option value="">Choose a characteristic</option>
+                  {PROFILE_FIELDS.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <label>
+                Property
+                <input
+                  value={field}
+                  onChange={(e) => setField(e.target.value)}
+                />
+              </label>
+            )}
+            {assertion === 'property' && (
+              <label>
+                Value type
+                <select
+                  value={valueType}
+                  onChange={(e) => setValueType(e.target.value)}
+                >
+                  <option value="text">Text</option>
+                  <option value="number">Number</option>
+                  <option value="boolean">Yes or no</option>
+                </select>
+              </label>
+            )}
             <label>
               Value
               {valueType === 'boolean' ? (
@@ -353,7 +398,9 @@ export function ReportForm({
             </label>
           </>
         )}
-        {(assertion === 'property' || assertion === 'position') && (
+        {(assertion === 'property' ||
+          assertion === 'profile' ||
+          assertion === 'position') && (
           <label>
             Precision
             <select

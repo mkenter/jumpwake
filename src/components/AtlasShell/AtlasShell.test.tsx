@@ -573,3 +573,191 @@ describe('evidence link validation', () => {
     ).toHaveTextContent('Published survey');
   });
 });
+
+describe('world profile presentation', () => {
+  it('shows the generated survey compactly and retains evidence behind independent disclosures', async () => {
+    const { createGeneratedAtlas } = await import('../../data/generatedAtlas');
+    const { knowledge, context } = createGeneratedAtlas('13');
+    render(<AtlasShell knowledge={knowledge} context={context} />);
+    const inspector = screen.getByRole('region', { name: 'Main world' });
+    const profile = within(inspector).getByRole('region', {
+      name: 'World profile',
+    });
+    expect(
+      within(profile).getByLabelText(
+        'Starport: established, Class X — no starport',
+      ),
+    ).toHaveTextContent('X');
+    expect(within(profile).getByText(/Gas giant:/)).toHaveTextContent(
+      /established/,
+    );
+    const worldDetails = within(inspector)
+      .getByText('World details')
+      .closest('details')!;
+    const reports = within(inspector)
+      .getByText('Reports & sources')
+      .closest('details')!;
+    expect(worldDetails).not.toHaveAttribute('open');
+    expect(reports).not.toHaveAttribute('open');
+    fireEvent.click(within(inspector).getByText('World details'));
+    expect(worldDetails).toHaveAttribute('open');
+    expect(reports).not.toHaveAttribute('open');
+    expect(
+      within(worldDetails).getAllByText(/Public survey:/).length,
+    ).toBeGreaterThan(0);
+    fireEvent.click(within(inspector).getByText('Reports & sources'));
+    expect(
+      within(reports).getAllByText(/Public survey of the main world/).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('records partial canonical values, rejects invalid values and retains conflicting corrections across navigation', () => {
+    render(
+      <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,
+    );
+    fireEvent.click(screen.getByText('Record a report'));
+    fireEvent.change(screen.getByLabelText('New subject name'), {
+      target: { value: 'Uncharted' },
+    });
+    fireEvent.change(screen.getByLabelText('Source description'), {
+      target: { value: 'Traveller' },
+    });
+    fireEvent.change(screen.getByLabelText('Original report'), {
+      target: { value: 'A small body.' },
+    });
+    fireEvent.change(screen.getByLabelText('Structured assertion'), {
+      target: { value: 'profile' },
+    });
+    fireEvent.change(screen.getByLabelText('Characteristic'), {
+      target: { value: 'size' },
+    });
+    fireEvent.change(screen.getByLabelText('Value', { exact: true }), {
+      target: { value: '11' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Size must be a whole number from 0 to 10',
+    );
+    fireEvent.change(screen.getByLabelText('Value', { exact: true }), {
+      target: { value: '0' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    let inspector = screen.getByRole('region', { name: 'Uncharted' });
+    expect(
+      within(inspector).getByLabelText(
+        'Size: uncertain, Rating 0 — small body or belt',
+      ),
+    ).toHaveTextContent('0');
+    expect(
+      within(inspector).getByLabelText('Atmosphere: unknown'),
+    ).toHaveTextContent('?');
+    fireEvent.change(screen.getByLabelText('Subject'), {
+      target: {
+        value: Array.from(
+          (screen.getByLabelText('Subject') as HTMLSelectElement).options,
+        ).find((o) => o.text === 'Uncharted')!.value,
+      },
+    });
+    fireEvent.change(screen.getByLabelText('Source description'), {
+      target: { value: 'Surveyor' },
+    });
+    fireEvent.change(screen.getByLabelText('Source type'), {
+      target: { value: 'survey' },
+    });
+    fireEvent.change(screen.getByLabelText('Original report'), {
+      target: { value: 'A larger body.' },
+    });
+    fireEvent.change(screen.getByLabelText('Structured assertion'), {
+      target: { value: 'profile' },
+    });
+    fireEvent.change(screen.getByLabelText('Characteristic'), {
+      target: { value: 'size' },
+    });
+    fireEvent.change(screen.getByLabelText('Value', { exact: true }), {
+      target: { value: '10' },
+    });
+    fireEvent.change(screen.getByLabelText('Evidence link'), {
+      target: { value: 'correction' },
+    });
+    const target = screen.getByLabelText('Link to') as HTMLSelectElement;
+    fireEvent.change(target, { target: { value: target.options[1]!.value } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record report' }));
+    expect(
+      within(inspector).getByLabelText('Size: disputed'),
+    ).toHaveTextContent('?');
+    fireEvent.click(within(inspector).getByText('World details'));
+    expect(
+      within(inspector).getByText(/Traveller: A small body/, {
+        selector: 'small',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(inspector).getByText(/Surveyor: A larger body/),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Known places' })).getByRole(
+        'button',
+        { name: 'Quay' },
+      ),
+    );
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Known places' })).getByRole(
+        'button',
+        { name: 'Uncharted' },
+      ),
+    );
+    inspector = screen.getByRole('region', { name: 'Uncharted' });
+    expect(
+      within(inspector).getByLabelText('Size: disputed'),
+    ).toBeInTheDocument();
+    fireEvent.click(within(inspector).getByText('Reports & sources'));
+    expect(within(inspector).getByText(/Corrects size: 0/)).toBeInTheDocument();
+  });
+});
+
+it('keeps the entire player view unchanged when undisclosed offer contents differ', () => {
+  const hidden = {
+    id: 'hidden-profile',
+    revision: '1',
+    location: STARTER_CONTEXT.initialLocation,
+    mode: 'consultation' as const,
+    source: 'unknown-source',
+    change: {
+      claims: [
+        {
+          id: 'hidden-size',
+          subject: 'world' as KnowledgeId,
+          field: 'size',
+          value: 0,
+          evidence: [],
+        },
+      ],
+    },
+  };
+  const first = render(
+    <AtlasShell
+      knowledge={STARTER_KNOWLEDGE}
+      context={{
+        ...STARTER_CONTEXT,
+        disclosures: [...(STARTER_CONTEXT.disclosures ?? []), hidden],
+      }}
+    />,
+  );
+  const before = first.container.innerHTML;
+  first.rerender(
+    <AtlasShell
+      knowledge={STARTER_KNOWLEDGE}
+      context={{
+        ...STARTER_CONTEXT,
+        disclosures: [
+          ...(STARTER_CONTEXT.disclosures ?? []),
+          {
+            ...hidden,
+            change: { claims: [{ ...hidden.change.claims[0]!, value: 10 }] },
+          },
+        ],
+      }}
+    />,
+  );
+  expect(first.container.innerHTML).toBe(before);
+});

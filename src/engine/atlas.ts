@@ -1,3 +1,5 @@
+import { isProfileField, validateProfileValue } from './worldProfile';
+
 /** Objective IDs never need to be exposed in a player view. */
 export type ObjectiveId = string & { readonly __objective: unique symbol };
 export type KnowledgeId = string & { readonly __knowledge: unique symbol };
@@ -32,6 +34,8 @@ export interface Observation {
   description: string;
   subject?: KnowledgeId;
   date?: string;
+  /** Generated mechanical wording may be condensed in the local preview. */
+  presentation?: 'mechanical-summary';
 }
 export interface Disclosure {
   id: KnowledgeId;
@@ -207,6 +211,8 @@ function validateKnowledge(knowledge: Knowledge): void {
     ) {
       throw new Error('Invalid claim value');
     }
+    if (isProfileField(claim.field))
+      validateProfileValue(claim.field, claim.value);
     validateEvidence(claim.evidence);
   }
   for (const relationship of knowledge.relationships) {

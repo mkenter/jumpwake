@@ -51,6 +51,7 @@ export function createGeneratedAtlas(seed: string) {
       },
       {
         id: 'public-survey',
+        presentation: 'mechanical-summary',
         source: 'survey',
         subject: world,
         description: `Public survey of the main world. ${environment}`,
