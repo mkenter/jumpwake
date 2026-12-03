@@ -11,13 +11,18 @@ export function createGeneratedAtlas(seed: string) {
   const system = generateSystem(seed);
   const world = 'main-world' as KnowledgeId;
   const star = 'star' as KnowledgeId;
-  const evidence = ['public-survey'];
   const claim = (
     id: string,
     subject: KnowledgeId,
     field: string,
     value: Claim['value'],
-  ): Claim => ({ id, subject, field, value, evidence });
+  ): Claim => ({
+    id,
+    subject,
+    field,
+    value,
+    evidence: [subject === star ? 'star-survey' : 'public-survey'],
+  });
   const profile = system.profile.characteristics;
   const knowledge: Knowledge = {
     subjects: [
@@ -29,6 +34,12 @@ export function createGeneratedAtlas(seed: string) {
       { id: 'record', description: 'Local survey record', kind: 'survey' },
     ],
     observations: [
+      {
+        id: 'star-survey',
+        source: 'survey',
+        subject: star,
+        description: 'Public survey of the primary star.',
+      },
       {
         id: 'public-survey',
         source: 'survey',

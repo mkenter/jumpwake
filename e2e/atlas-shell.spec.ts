@@ -161,6 +161,13 @@ test('legacy URLs and stored planner data leave the atlas unchanged', async ({
       }),
     );
   });
+  await page.addInitScript(() => {
+    Object.defineProperty(crypto, 'randomUUID', {
+      value: () => 'legacy-test-seed',
+    });
+  });
+  await page.goto('/');
+  const baseline = await page.locator('main').innerText();
   for (const url of [
     '/planner',
     '/?passage=invalid',
@@ -168,9 +175,7 @@ test('legacy URLs and stored planner data leave the atlas unchanged', async ({
   ]) {
     await page.goto(url);
     await expect(page.getByLabel('Search the index')).toBeVisible();
-    await expect(
-      page.getByText('Declared location:', { exact: false }),
-    ).toContainText('Main world');
+    expect(await page.locator('main').innerText()).toBe(baseline);
   }
 });
 

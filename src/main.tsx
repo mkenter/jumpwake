@@ -11,7 +11,9 @@ if (!rootElement) {
   throw new Error('The application root element is missing.');
 }
 
-const opening = createGeneratedAtlas(crypto.randomUUID());
+const opening = createGeneratedAtlas(
+  globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
+);
 
 createRoot(rootElement).render(
   <StrictMode>

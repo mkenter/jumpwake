@@ -24,6 +24,15 @@ describe('generated opening', () => {
     );
     for (const { system, knowledge, context } of openings) {
       const profile = system.profile.characteristics;
+      for (const claim of knowledge.claims.filter(
+        (c) => c.subject === knowledge.subjects[0]!.id,
+      )) {
+        expect(claim.evidence).toEqual(['star-survey']);
+        expect(
+          knowledge.observations.find((o) => o.id === claim.evidence[0])
+            ?.subject,
+        ).toBe(claim.subject);
+      }
       for (const field of ['starport', 'size', 'atmosphere'] as const)
         expect(knowledge.claims.find((c) => c.field === field)?.value).toBe(
           profile[field],
@@ -73,7 +82,7 @@ describe('generated opening', () => {
         applyLocalDisclosure(
           { ...state, location: knowledge.subjects[0]!.id },
           context.disclosures!,
-          request,
+          { ...request, location: knowledge.subjects[0]!.id },
         ).knowledge,
       ).toBe(knowledge);
     }
