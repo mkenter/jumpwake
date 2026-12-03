@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  applyLocalDisclosure,
   declareLocationWithObservations,
+  eligibleLocalSources,
   projectAtlas,
   type AtlasView,
   type Claim,
@@ -66,6 +68,24 @@ export function AtlasShell({
   const placed = new Set(layoutAtlas(view).bodies.map((body) => body.id));
   const current = view.subjects.find((subject) => subject.id === selected);
   const location = view.subjects.find((subject) => subject.id === declared);
+  const disclosures = context.disclosures ?? [];
+  const localSources = eligibleLocalSources(disclosureState, disclosures)
+    .map((offer) => {
+      const disclosure = disclosures.find(
+        (item) =>
+          item.id === offer.id &&
+          item.revision === offer.revision &&
+          item.location === declared,
+      );
+      const source = view.sources.find(
+        (item) => item.id === disclosure?.source,
+      );
+      return source ? { ...offer, source } : null;
+    })
+    .filter((offer) => offer !== null);
+  const localObservations = view.observations.filter(
+    (observation) => observation.subject === declared,
+  );
   useEffect(() => {
     const id = pendingLocation.current;
     if (!id) return;
@@ -164,6 +184,50 @@ export function AtlasShell({
               Declare new place
             </button>
           </form>
+          <section aria-labelledby="local-information-title">
+            <h3 id="local-information-title">Local information</h3>
+            {localObservations.length ? (
+              <ul>
+                {localObservations.map((observation) => (
+                  <li key={observation.id}>
+                    {observation.description}
+                    <small className={styles.evidence}>
+                      {
+                        view.sources.find(
+                          (source) => source.id === observation.source,
+                        )?.description
+                      }
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>No local observations recorded.</p>
+            )}
+            {localSources.map(({ id, revision, source }) => {
+              const acquired = disclosureState.acquired.some(
+                (item) => item.id === id && item.revision === revision,
+              );
+              return (
+                <button
+                  key={`${id}-${revision}`}
+                  type="button"
+                  disabled={acquired}
+                  onClick={() =>
+                    setDisclosureState((state) =>
+                      applyLocalDisclosure(state, disclosures, {
+                        id,
+                        revision,
+                        location: declared,
+                      }),
+                    )
+                  }
+                >
+                  {acquired ? 'Consulted' : 'Consult'} {source.description}
+                </button>
+              );
+            })}
+          </section>
           <ul className={styles.list}>
             {filtered.map((subject) => (
               <li key={subject.id}>
@@ -262,6 +326,29 @@ export function AtlasShell({
                   </div>
                 ))}
               </dl>
+              {view.observations.some(
+                (item) => item.subject === current.id,
+              ) && (
+                <>
+                  <h3>Observations</h3>
+                  <ul>
+                    {view.observations
+                      .filter((item) => item.subject === current.id)
+                      .map((item) => (
+                        <li key={item.id}>
+                          {item.description}
+                          <small className={styles.evidence}>
+                            {
+                              view.sources.find(
+                                (source) => source.id === item.source,
+                              )?.description
+                            }
+                          </small>
+                        </li>
+                      ))}
+                  </ul>
+                </>
+              )}
               {!current.claims.some((claim) => claim.field === 'position') && (
                 <p>Position unknown</p>
               )}
