@@ -1,5 +1,55 @@
 import { expect, test } from '@playwright/test';
 
+test('station observations and survey remain available after leaving', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const index = page.getByRole('region', { name: 'Known places' });
+  const local = page.getByRole('region', { name: 'Local information' });
+  await expect(local.getByText(/station sign points/)).toBeVisible();
+  await expect(local.getByText('Quay station sign')).toBeVisible();
+  await expect(page.getByText(/temperate world/i)).toHaveCount(0);
+  await expect(page.getByText('Veil', { exact: true })).toHaveCount(0);
+  await index.getByRole('button', { name: 'Haven' }).click();
+  await page.getByRole('button', { name: 'Set as declared location' }).click();
+  await expect(
+    local.getByRole('button', { name: /survey terminal/i }),
+  ).toHaveCount(0);
+  await index.getByRole('button', { name: 'Quay' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Set as declared location' }).focus();
+  await page.keyboard.press('Enter');
+  const consult = local.getByRole('button', {
+    name: 'Consult Quay survey terminal',
+  });
+  await consult.focus();
+  await page.keyboard.press('Enter');
+  await expect(
+    local.getByRole('button', { name: 'Consulted Quay survey terminal' }),
+  ).toBeDisabled();
+  await index.getByRole('button', { name: 'Haven' }).click();
+  const inspector = page.getByRole('region', { name: 'Haven' });
+  await expect(
+    inspector.locator('dd').filter({ hasText: 'Temperate' }),
+  ).toBeVisible();
+  await expect(
+    inspector.getByText(/terminal survey describes Haven/).first(),
+  ).toBeVisible();
+  await expect(
+    inspector.getByText(/Quay survey terminal/).first(),
+  ).toBeVisible();
+  await inspector
+    .getByRole('button', { name: 'Set as declared location' })
+    .click();
+  await expect(
+    local.getByRole('button', { name: /survey terminal/i }),
+  ).toHaveCount(0);
+  await expect(
+    inspector.locator('dd').filter({ hasText: 'Temperate' }),
+  ).toBeVisible();
+  await expect(page.getByText('Veil', { exact: true })).toHaveCount(0);
+});
+
 test('canvas selection, index and related links share an inspector and survive context loss', async ({
   page,
 }) => {

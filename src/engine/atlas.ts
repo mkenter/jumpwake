@@ -362,6 +362,8 @@ export interface LocalDisclosure {
   revision: string;
   location: KnowledgeId;
   mode: 'observation' | 'consultation';
+  /** A consultation is offered only when this source is already known. */
+  source?: string;
   /** Append-only additions for this revision; existing evidence stays in knowledge. */
   change: Partial<Knowledge>;
 }
@@ -392,6 +394,11 @@ function applyDisclosure(
     matches.length !== 1 ||
     matches[0]!.mode !== mode ||
     matches[0]!.revision !== request.revision ||
+    (mode === 'consultation' &&
+      matches[0]!.source !== undefined &&
+      !state.knowledge.sources.some(
+        (source) => source.id === matches[0]!.source,
+      )) ||
     state.acquired.some(
       (item) => item.id === request.id && item.revision === request.revision,
     )
@@ -422,6 +429,10 @@ export function eligibleLocalSources(
       (item) =>
         item.mode === 'consultation' &&
         item.location === state.location &&
+        (item.source === undefined ||
+          state.knowledge.sources.some(
+            (source) => source.id === item.source,
+          )) &&
         disclosures.filter(
           (candidate) =>
             candidate.location === state.location && candidate.id === item.id,

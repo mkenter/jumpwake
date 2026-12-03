@@ -290,6 +290,47 @@ describe('location declarations', () => {
 });
 
 describe('local disclosure commands', () => {
+  it('rejects a consultation whose explicitly referenced source is not yet known', async () => {
+    const { applyLocalDisclosure, eligibleLocalSources } =
+      await import('./atlas');
+    const location = STARTER_CONTEXT.initialLocation;
+    const state = { knowledge: STARTER_KNOWLEDGE, location, acquired: [] };
+    const offer = {
+      id: 'terminal',
+      revision: '1',
+      location,
+      mode: 'consultation' as const,
+      source: 'terminal-source',
+      change: {
+        observations: [
+          {
+            id: 'terminal-report',
+            source: 'terminal-source',
+            description: 'Report',
+          },
+        ],
+      },
+    };
+    expect(eligibleLocalSources(state, [offer])).toEqual([]);
+    expect(applyLocalDisclosure(state, [offer], offer)).toBe(state);
+    const known = {
+      ...state,
+      knowledge: {
+        ...state.knowledge,
+        sources: [
+          ...state.knowledge.sources,
+          { id: 'terminal-source', description: 'Terminal' },
+        ],
+      },
+    };
+    expect(eligibleLocalSources(known, [offer])).toEqual([
+      { id: 'terminal', revision: '1' },
+    ]);
+    expect(
+      applyLocalDisclosure(known, [offer], offer).knowledge.observations.at(-1)
+        ?.description,
+    ).toBe('Report');
+  });
   it('acquires direct observations once and rejects stale consultations', async () => {
     const { applyLocalDisclosure, declareLocationWithObservations } =
       await import('./atlas');
