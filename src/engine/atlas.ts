@@ -3,6 +3,7 @@ export type ObjectiveId = string & { readonly __objective: unique symbol };
 export type KnowledgeId = string & { readonly __knowledge: unique symbol };
 export type Position = readonly [number, number, number];
 export type Precision = 'exact' | 'approximate';
+export type ClaimPrecision = Precision | 'unknown';
 export interface Subject {
   id: ObjectiveId;
   name: string;
@@ -15,36 +16,64 @@ export interface ObjectiveAtlas {
 export interface Source {
   id: string;
   description: string;
+  kind?: 'firsthand' | 'survey' | 'secondhand';
 }
 export interface Claim {
   id: string;
   subject: KnowledgeId;
-  field: 'name' | 'kind' | 'position';
-  value: string | Position;
-  precision: Precision;
+  field: string;
+  value: string | number | boolean | Position | null;
+  precision?: ClaimPrecision;
   evidence: readonly string[];
 }
 export interface Observation {
   id: string;
   source: string;
   description: string;
+  subject?: KnowledgeId;
+  date?: string;
 }
 export interface Disclosure {
   id: KnowledgeId;
   objective?: ObjectiveId;
 }
 export interface Relationship {
+  id?: string;
   from: KnowledgeId;
   to: KnowledgeId;
   kind: string;
   evidence: readonly string[];
 }
+export type EvidenceLink =
+  | {
+      id: string;
+      kind: 'reference';
+      observation: string;
+      targetType: 'claim' | 'relationship';
+      to: string;
+    }
+  | {
+      id: string;
+      kind: 'correction' | 'corroboration';
+      observation: string;
+      targetType: 'claim' | 'relationship';
+      from: string;
+      to: string;
+    }
+  | {
+      id: string;
+      kind: 'identity';
+      observation: string;
+      from: KnowledgeId;
+      to: KnowledgeId;
+    };
 export interface Knowledge {
   subjects: readonly Disclosure[];
   sources: readonly Source[];
   observations: readonly Observation[];
   claims: readonly Claim[];
   relationships: readonly Relationship[];
+  evidenceLinks?: readonly EvidenceLink[];
 }
 export interface LocalContext {
   initialLocation: KnowledgeId;
@@ -55,6 +84,7 @@ export interface AtlasView {
   relationships: readonly Relationship[];
   sources: readonly Source[];
   observations: readonly Observation[];
+  evidenceLinks: readonly EvidenceLink[];
 }
 
 /** Append knowledge without changing the objective atlas or discarding earlier evidence. */
@@ -70,6 +100,10 @@ export function acquireKnowledge(
     relationships: [
       ...knowledge.relationships,
       ...(change.relationships ?? []),
+    ],
+    evidenceLinks: [
+      ...(knowledge.evidenceLinks ?? []),
+      ...(change.evidenceLinks ?? []),
     ],
   };
   validateKnowledge(combined);
@@ -92,12 +126,43 @@ function validateKnowledge(knowledge: Knowledge): void {
     return result;
   };
   const subjects = ids(knowledge.subjects, 'subject');
+  for (const subject of knowledge.subjects) {
+    if (
+      subject.objective !== undefined &&
+      (typeof subject.objective !== 'string' || !subject.objective.trim())
+    )
+      throw new Error('Invalid objective identifier');
+  }
   const sources = ids(knowledge.sources, 'source');
   const observations = ids(knowledge.observations, 'observation');
   ids(knowledge.claims, 'claim');
+  ids(
+    knowledge.relationships.filter((r) => r.id !== undefined) as {
+      id: string;
+    }[],
+    'relationship',
+  );
+  ids(knowledge.evidenceLinks ?? [], 'evidence link');
+  const nonempty = (value: unknown): value is string =>
+    typeof value === 'string' && value.trim().length > 0;
+  for (const source of knowledge.sources) {
+    if (!nonempty(source.description))
+      throw new Error('Invalid source description');
+    if (
+      source.kind !== undefined &&
+      !['firsthand', 'survey', 'secondhand'].includes(source.kind)
+    )
+      throw new Error('Invalid source kind');
+  }
   for (const observation of knowledge.observations) {
     if (!sources.has(observation.source))
       throw new Error('Unknown observation source');
+    if (!nonempty(observation.description))
+      throw new Error('Invalid observation description');
+    if (observation.subject !== undefined && !subjects.has(observation.subject))
+      throw new Error('Unknown observation subject');
+    if (observation.date !== undefined && !nonempty(observation.date))
+      throw new Error('Invalid observation date');
   }
   const validateEvidence = (evidence: readonly string[]) => {
     if (
@@ -109,20 +174,33 @@ function validateKnowledge(knowledge: Knowledge): void {
   };
   for (const claim of knowledge.claims) {
     if (!subjects.has(claim.subject)) throw new Error('Unknown claim subject');
-    if (claim.precision !== 'exact' && claim.precision !== 'approximate')
+    if (
+      claim.precision !== undefined &&
+      claim.precision !== 'exact' &&
+      claim.precision !== 'approximate' &&
+      claim.precision !== 'unknown'
+    )
       throw new Error('Invalid claim precision');
     const value = claim.value;
     if (claim.field === 'position') {
       if (
-        !Array.isArray(value) ||
-        value.length !== 3 ||
-        !value.every((n) => typeof n === 'number' && Number.isFinite(n))
+        !(claim.precision === 'unknown' && value === null) &&
+        (claim.precision === 'unknown' ||
+          !Array.isArray(value) ||
+          value.length !== 3 ||
+          !value.every((n) => typeof n === 'number' && Number.isFinite(n)))
       )
         throw new Error('Invalid position claim');
     } else if (
-      (claim.field !== 'name' && claim.field !== 'kind') ||
-      typeof value !== 'string' ||
-      !value.trim()
+      !nonempty(claim.field) ||
+      claim.precision === 'unknown' ||
+      ((claim.field === 'name' || claim.field === 'kind') &&
+        !nonempty(value)) ||
+      !(
+        nonempty(value) ||
+        (typeof value === 'number' && Number.isFinite(value)) ||
+        typeof value === 'boolean'
+      )
     ) {
       throw new Error('Invalid claim value');
     }
@@ -131,7 +209,84 @@ function validateKnowledge(knowledge: Knowledge): void {
   for (const relationship of knowledge.relationships) {
     if (!subjects.has(relationship.from) || !subjects.has(relationship.to))
       throw new Error('Unknown relationship subject');
+    if (!nonempty(relationship.kind))
+      throw new Error('Invalid relationship kind');
     validateEvidence(relationship.evidence);
+  }
+  for (const link of knowledge.evidenceLinks ?? []) {
+    const observation = knowledge.observations.find(
+      (item) => item.id === link.observation,
+    );
+    if (!observation) throw new Error('Unknown link observation');
+    if (link.kind !== 'reference' && link.from === link.to)
+      throw new Error('Evidence link endpoints must differ');
+    if (link.kind === 'reference') {
+      if (link.targetType === 'claim') {
+        const target = knowledge.claims.find((item) => item.id === link.to);
+        if (!target || target.subject !== observation.subject)
+          throw new Error('Invalid claim reference');
+      } else if (link.targetType === 'relationship') {
+        const target = knowledge.relationships.find(
+          (item) => item.id === link.to,
+        );
+        if (
+          !target ||
+          (target.from !== observation.subject &&
+            target.to !== observation.subject)
+        )
+          throw new Error('Invalid relationship reference');
+      } else throw new Error('Invalid evidence link target type');
+    } else if (link.kind === 'identity') {
+      if (
+        !subjects.has(link.from) ||
+        !subjects.has(link.to) ||
+        observation.subject !== link.from
+      )
+        throw new Error('Invalid identity link');
+    } else if (link.kind === 'correction' || link.kind === 'corroboration') {
+      if (link.targetType === 'claim') {
+        const from = knowledge.claims.find((item) => item.id === link.from);
+        const to = knowledge.claims.find((item) => item.id === link.to);
+        if (
+          !from ||
+          !to ||
+          from.subject !== to.subject ||
+          from.field !== to.field ||
+          observation.subject !== from.subject ||
+          knowledge.claims.indexOf(from) <= knowledge.claims.indexOf(to) ||
+          !from.evidence.includes(link.observation)
+        )
+          throw new Error('Invalid claim evidence link');
+        const fromValue = from.value;
+        const toValue = to.value;
+        if (
+          link.kind === 'corroboration' &&
+          (Array.isArray(fromValue) && Array.isArray(toValue)
+            ? fromValue.length !== toValue.length ||
+              fromValue.some((value, index) => value !== toValue[index])
+            : fromValue !== toValue)
+        )
+          throw new Error('Corroboration must support the same value');
+      } else if (link.targetType === 'relationship') {
+        const from = knowledge.relationships.find(
+          (item) => item.id === link.from,
+        );
+        const to = knowledge.relationships.find((item) => item.id === link.to);
+        if (
+          !from ||
+          !to ||
+          from.from !== to.from ||
+          from.kind !== to.kind ||
+          observation.subject !== from.from ||
+          knowledge.relationships.indexOf(from) <=
+            knowledge.relationships.indexOf(to) ||
+          !from.evidence.includes(link.observation)
+        )
+          throw new Error('Invalid relationship evidence link');
+        if (link.kind === 'corroboration' && from.to !== to.to)
+          throw new Error('Corroboration must support the same relationship');
+      } else throw new Error('Invalid evidence link target type');
+    } else throw new Error('Invalid evidence link kind');
   }
 }
 
@@ -194,5 +349,6 @@ export function projectAtlas(
     ),
     sources: knowledge.sources,
     observations: knowledge.observations,
+    evidenceLinks: knowledge.evidenceLinks ?? [],
   };
 }
