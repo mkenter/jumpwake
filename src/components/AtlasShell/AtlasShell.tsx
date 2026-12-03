@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-  declareLocation,
+  declareLocationWithObservations,
   projectAtlas,
   type AtlasView,
   type Claim,
@@ -36,8 +36,18 @@ export function AtlasShell({
   knowledge: Knowledge;
   context: LocalContext;
 }) {
-  const [knowledge, setKnowledge] = useState(initialKnowledge);
-  const [declared, setDeclared] = useState(context.initialLocation);
+  const [disclosureState, setDisclosureState] = useState(() =>
+    declareLocationWithObservations(
+      {
+        knowledge: initialKnowledge,
+        location: context.initialLocation,
+        acquired: [],
+      },
+      { subject: context.initialLocation },
+      context.disclosures ?? [],
+    ),
+  );
+  const { knowledge, location: declared } = disclosureState;
   const [selected, setSelected] = useState<KnowledgeId | null>(
     context.initialLocation,
   );
@@ -91,9 +101,12 @@ export function AtlasShell({
     heading.current?.focus();
   };
   const declare = (target: { subject: KnowledgeId } | { label: string }) => {
-    const result = declareLocation(knowledge, target);
-    setKnowledge(result.knowledge);
-    setDeclared(result.location);
+    const result = declareLocationWithObservations(
+      disclosureState,
+      target,
+      context.disclosures ?? [],
+    );
+    setDisclosureState(result);
     setNewLabel('');
     returnToLocation(result.location);
   };
