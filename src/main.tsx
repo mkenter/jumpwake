@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AtlasShell } from './components/AtlasShell';
-import { STARTER_CONTEXT, STARTER_KNOWLEDGE } from './data/starterAtlas';
+import { createGeneratedAtlas } from './data/generatedAtlas';
 
 import './styles/global.css';
 
@@ -11,8 +11,10 @@ if (!rootElement) {
   throw new Error('The application root element is missing.');
 }
 
+const opening = createGeneratedAtlas(crypto.randomUUID());
+
 createRoot(rootElement).render(
   <StrictMode>
-    <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />
+    <AtlasShell knowledge={opening.knowledge} context={opening.context} />
   </StrictMode>,
 );
