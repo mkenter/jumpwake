@@ -75,6 +75,7 @@ export function validateSnapshot(
   if (!Array.isArray(system.places) || !Array.isArray(system.relationships))
     throw new Error('Invalid system topology');
   const relationships = system.relationships;
+  const places = system.places;
   const ids = new Set<string>();
   for (const place of system.places) {
     if (
@@ -112,7 +113,14 @@ export function validateSnapshot(
     !system.places
       .filter((place) => place.kind !== 'star')
       .every((place) =>
-        relationships.some((relationship) => relationship.from === place.id),
+        relationships.some(
+          (relationship) =>
+            relationship.from === place.id &&
+            places.some(
+              (target) =>
+                target.id === relationship.to && target.kind === 'star',
+            ),
+        ),
       )
   )
     throw new Error('Incomplete system topology');

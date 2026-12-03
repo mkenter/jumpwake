@@ -134,4 +134,11 @@ describe('snapshot validation', () => {
       expect(() => validateSnapshot(value)).toThrow();
     }
   });
+  it('rejects non-star bodies orbiting each other instead of the star', () => {
+    const value = snapshot();
+    const bodies = value.system.places.filter((place) => place.kind !== 'star');
+    value.system.relationships[0]!.to = bodies[1]!.id;
+    value.system.relationships[1]!.to = bodies[0]!.id;
+    expect(() => validateSnapshot(value)).toThrow('Incomplete system topology');
+  });
 });
