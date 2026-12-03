@@ -141,4 +141,20 @@ describe('snapshot validation', () => {
     value.system.relationships[1]!.to = bodies[0]!.id;
     expect(() => validateSnapshot(value)).toThrow('Incomplete system topology');
   });
+  it('validates large topologies and still rejects an unconnected body', () => {
+    const value = snapshot();
+    const star = value.system.places.find((place) => place.kind === 'star')!;
+    for (let i = 0; i < 4000; i++) {
+      const id = `extra-${i}` as typeof star.id;
+      value.system.places.push({ id, kind: 'secondary', position: [0, 0, 0] });
+      value.system.relationships.push({
+        from: id,
+        to: star.id,
+        kind: 'orbits',
+      });
+    }
+    expect(() => validateSnapshot(value)).not.toThrow();
+    value.system.relationships.pop();
+    expect(() => validateSnapshot(value)).toThrow('Incomplete system topology');
+  });
 });

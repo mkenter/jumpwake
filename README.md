@@ -16,6 +16,8 @@ The engine can generate a complete objective main-world characteristic profile f
 
 The snapshot storage boundary validates and atomically saves materialized system facts, player knowledge, local disclosure context, and declared location in IndexedDB. Its revision check prevents stale writers from overwriting a newer snapshot, and incompatible stored data is left untouched. The application loads the saved snapshot at startup and creates one when storage is empty. If another tab saves first, reload the saved atlas before retrying. Incompatible data is left untouched, and storage errors are reported without displaying unsaved changes.
 
+Atlas backup controls download a JSON file containing the complete saved atlas, including hidden facts and undisclosed information. Keep backups private to avoid spoilers. A backup up to 10 MiB can be selected and explicitly confirmed to replace the current atlas. Invalid files and failed or conflicting restores leave the saved atlas unchanged.
+
 ## Run locally
 
 Requires Node.js 24 and npm.
