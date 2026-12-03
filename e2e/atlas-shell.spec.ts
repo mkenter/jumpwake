@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('station observations and survey remain available after leaving', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/e2e/atlas-shell-fixture/');
   const index = page.getByRole('region', { name: 'Known places' });
   const local = page.getByRole('region', { name: 'Local information' });
   await expect(local.getByText(/station sign points/)).toBeVisible();
@@ -53,7 +53,7 @@ test('station observations and survey remain available after leaving', async ({
 test('canvas selection, index and related links share an inspector and survive context loss', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/e2e/atlas-shell-fixture/');
   const canvas = page.getByLabel('Atlas camera', { exact: false });
   await expect(canvas).toBeVisible();
   const label = page.getByText('Haven (approx.)', { exact: true });
@@ -94,7 +94,7 @@ test('narrow touch and keyboard index work with reduced motion', async ({
     reducedMotion: 'reduce',
   });
   const page = await context.newPage();
-  await page.goto('/');
+  await page.goto('/e2e/atlas-shell-fixture/');
   await page.getByRole('button', { name: 'Drift' }).tap();
   await expect(page.getByRole('heading', { name: 'Drift' })).toBeFocused();
   await expect(page.getByText('Position unknown')).toBeVisible();
@@ -110,7 +110,7 @@ test('narrow touch and keyboard index work with reduced motion', async ({
 
 test('wrapped map controls do not overlap the inspector', async ({ page }) => {
   await page.setViewportSize({ width: 240, height: 800 });
-  await page.goto('/');
+  await page.goto('/e2e/atlas-shell-fixture/');
   const map = page.locator('section[aria-labelledby="map-title"]');
   const inspector = page.locator('section[aria-labelledby="inspector-title"]');
   const children = await map.locator(':scope > *').all();
@@ -124,7 +124,7 @@ test('wrapped map controls do not overlap the inspector', async ({ page }) => {
 test('atlas fits around the three-column breakpoint', async ({ page }) => {
   for (const width of [851, 879, 880, 881]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/');
+    await page.goto('/e2e/atlas-shell-fixture/');
     await expect(page.getByLabel('Search the index')).toBeVisible();
     expect(
       await page.locator('html').evaluate((element) => element.scrollWidth),
@@ -135,8 +135,7 @@ test('atlas fits around the three-column breakpoint', async ({ page }) => {
 test('legacy URLs and stored planner data leave the atlas unchanged', async ({
   page,
 }) => {
-  await page.goto('/');
-  const baseline = await page.getByRole('main').innerText();
+  await page.goto('/e2e/atlas-shell-fixture/');
   await page.evaluate(() => {
     localStorage.setItem(
       'jumpwake.vessel',
@@ -162,6 +161,13 @@ test('legacy URLs and stored planner data leave the atlas unchanged', async ({
       }),
     );
   });
+  await page.addInitScript(() => {
+    Object.defineProperty(crypto, 'randomUUID', {
+      value: () => 'legacy-test-seed',
+    });
+  });
+  await page.goto('/');
+  const baseline = await page.locator('main').innerText();
   for (const url of [
     '/planner',
     '/?passage=invalid',
@@ -169,14 +175,14 @@ test('legacy URLs and stored planner data leave the atlas unchanged', async ({
   ]) {
     await page.goto(url);
     await expect(page.getByLabel('Search the index')).toBeVisible();
-    expect(await page.getByRole('main').innerText()).toBe(baseline);
+    expect(await page.locator('main').innerText()).toBe(baseline);
   }
 });
 
 test('declarations, inspection and camera browsing keep local context independent', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/e2e/atlas-shell-fixture/');
   const declared = page.getByText('Declared location:', { exact: false });
   const index = page.getByRole('region', { name: 'Known places' });
   const canvas = page.getByLabel('Atlas camera', { exact: false });
@@ -255,7 +261,7 @@ test('declarations, inspection and camera browsing keep local context independen
 test('reports and conflicting evidence can be recorded and inspected without the map', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/e2e/atlas-shell-fixture/');
   await page.getByText('Record a report', { exact: true }).click();
   await page.getByRole('button', { name: 'Record report' }).click();
   await expect(page.getByRole('alert')).toHaveText(

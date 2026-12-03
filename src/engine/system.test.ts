@@ -18,6 +18,16 @@ describe('generated systems', () => {
       const ids = new Set(system.places.map(({ id }) => id));
       expect(ids.size).toBe(system.places.length);
       expect(
+        new Set(system.places.map(({ position }) => JSON.stringify(position)))
+          .size,
+      ).toBe(system.places.length);
+      expect(
+        system.places.every(
+          ({ position }) =>
+            position.every(Number.isFinite) && Object.isFrozen(position),
+        ),
+      ).toBe(true);
+      expect(
         system.places.filter(({ kind }) => kind === 'gasGiant'),
       ).toHaveLength(system.profile.characteristics.gasGiant ? 1 : 0);
       for (const relationship of system.relationships) {

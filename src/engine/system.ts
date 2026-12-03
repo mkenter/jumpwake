@@ -1,4 +1,4 @@
-import type { ObjectiveId } from './atlas';
+import type { ObjectiveId, Position } from './atlas';
 import {
   generateWorldCharacteristics,
   type GeneratedWorldCharacteristics,
@@ -7,6 +7,7 @@ import {
 export interface SystemPlace {
   readonly id: ObjectiveId;
   readonly kind: 'star' | 'world' | 'gasGiant' | 'secondary';
+  readonly position: Position;
 }
 export interface SystemRelationship {
   readonly from: ObjectiveId;
@@ -35,11 +36,12 @@ export function generateSystem(seed: string): MaterializedSystem {
   const world = `${namespace}:main-world` as ObjectiveId;
   const secondary = `${namespace}:secondary` as ObjectiveId;
   const places: SystemPlace[] = [
-    { id: star, kind: 'star' },
-    { id: world, kind: 'world' },
+    { id: star, kind: 'star', position: Object.freeze([0, 0, 0]) },
+    { id: world, kind: 'world', position: Object.freeze([10, 0, 0]) },
     {
       id: secondary,
       kind: profile.characteristics.gasGiant ? 'gasGiant' : 'secondary',
+      position: Object.freeze([0, 0, -12]),
     },
   ];
   const relationships: SystemRelationship[] = [

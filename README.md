@@ -6,7 +6,7 @@ Jumpwake is a player-safe interstellar atlas for Classic Traveller (1981), built
 
 The starter atlas provides a searchable index, inspector, and navigator. It displays only positioned claims from a player-safe projection, treats conflicting positions as unplaced, and supports camera rotation, pan, zoom, focus, reset, and selection. Select a known place in the inspector to declare it as the current location, or declare an unlisted label to create a provisional, unplaced reference. Return to the declared place or view the wider atlas with the map controls. Inspection and camera gestures do not change the declaration; keyboard controls are available on the focusable canvas. Declarations last for the current session. The index and inspector remain usable when graphics are unavailable. Scene scale is schematic and does not claim physical distances.
 
-The local information panel shows observations acquired at the declared place and known sources available there. At Quay, the station sign points to a survey terminal; consult it to add its report to the atlas. Inspect Haven to read the report and its provenance, including after declaring another location. Acquired knowledge lasts for the current session.
+A fresh generated system opens at its main world with a public survey and a schematic view of the star and world. The local information panel offers a survey record that adds the secondary body's schematic position and provenance. Acquired knowledge lasts for the current session.
 
 The earlier route planner is retired. Its source remains available in Git history at the `v0.1.0` tag and the reviewed planner snapshot `2ffbc91`.
 
