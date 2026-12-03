@@ -1,0 +1,36 @@
+.backup {
+  margin: 0 max(32px, calc((100vw - 1680px) / 2)) 2rem;
+  padding: 1.5rem;
+  border: 1px solid #dcd6c9;
+  border-top: 3px double #c8b18e;
+  border-radius: 12px 0 12px 0;
+}
+.backup h2 {
+  margin-top: 0;
+  font:
+    500 1.5rem Georgia,
+    serif;
+}
+.backup label {
+  display: block;
+  margin-top: 1rem;
+}
+.backup button {
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #c8b18e;
+}
+.backup button:hover {
+  background: #e9e3da;
+  color: var(--color-accent);
+}
+.backup button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.backup input {
+  max-width: 100%;
+  font: inherit;
+}
