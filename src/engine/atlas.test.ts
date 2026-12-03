@@ -396,4 +396,21 @@ describe('local disclosure commands', () => {
     expect(updated.knowledge.claims.at(-1)?.value).toBe('Updated');
     expect(updated.acquired).toHaveLength(2);
   });
+  it('rechecks availability and excludes ambiguous offers', async () => {
+    const { applyLocalDisclosure, eligibleLocalSources } =
+      await import('./atlas');
+    const location = STARTER_CONTEXT.initialLocation;
+    const state = { knowledge: STARTER_KNOWLEDGE, location, acquired: [] };
+    const offer = {
+      id: 'guide',
+      revision: '1',
+      location,
+      mode: 'consultation' as const,
+      change: { sources: [{ id: 'guide-source', description: 'Guide' }] },
+    };
+    expect(eligibleLocalSources(state, [offer])).toHaveLength(1);
+    expect(applyLocalDisclosure(state, [], offer)).toBe(state);
+    expect(eligibleLocalSources(state, [offer, offer])).toEqual([]);
+    expect(applyLocalDisclosure(state, [offer, offer], offer)).toBe(state);
+  });
 });

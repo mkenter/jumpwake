@@ -107,4 +107,62 @@ describe('AtlasShell', () => {
     );
     expect(screen.getByRole('heading', { name: 'Veil' })).toHaveFocus();
   });
+  it('acquires observations on declaration, retains them after leaving, and does not acquire on inspection', () => {
+    const world = 'world' as KnowledgeId;
+    const context = {
+      ...STARTER_CONTEXT,
+      disclosures: [
+        {
+          id: 'world-observation',
+          revision: '1',
+          location: world,
+          mode: 'observation' as const,
+          change: {
+            sources: [{ id: 'local-eyes', description: 'Direct observation' }],
+            observations: [
+              {
+                id: 'local-report',
+                source: 'local-eyes',
+                description: 'Seen on arrival',
+              },
+            ],
+            claims: [
+              {
+                id: 'local-name',
+                subject: world,
+                field: 'name' as const,
+                value: 'Newly seen',
+                precision: 'exact' as const,
+                evidence: ['local-report'],
+              },
+            ],
+          },
+        },
+      ],
+    };
+    render(<AtlasShell knowledge={STARTER_KNOWLEDGE} context={context} />);
+    fireEvent.click(screen.getByText('Pick world'));
+    expect(screen.queryByText(/Seen on arrival/)).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Set as declared location' }),
+    );
+    expect(screen.getByText(/Seen on arrival/)).toHaveTextContent(
+      'Direct observation',
+    );
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Known places' })).getByRole(
+        'button',
+        { name: 'Quay' },
+      ),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Set as declared location' }),
+    );
+    fireEvent.click(screen.getByText('Pick world'));
+    expect(screen.getByText(/Seen on arrival/)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Set as declared location' }),
+    );
+    expect(screen.getAllByText(/Seen on arrival/)).toHaveLength(1);
+  });
 });

@@ -204,6 +204,7 @@ export interface LocalDisclosure {
   revision: string;
   location: KnowledgeId;
   mode: 'observation' | 'consultation';
+  /** Append-only additions for this revision; existing evidence stays in knowledge. */
   change: Partial<Knowledge>;
 }
 
@@ -251,7 +252,15 @@ export function eligibleLocalSources(
   return disclosures
     .filter(
       (item) =>
-        item.mode === 'consultation' && item.location === state.location,
+        item.mode === 'consultation' &&
+        item.location === state.location &&
+        disclosures.filter(
+          (candidate) =>
+            candidate.mode === 'consultation' &&
+            candidate.location === state.location &&
+            candidate.id === item.id &&
+            candidate.revision === item.revision,
+        ).length === 1,
     )
     .map(({ id, revision }) => ({ id, revision }));
 }
