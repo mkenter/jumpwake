@@ -10,20 +10,15 @@ import {
   type KnowledgeId,
   type LocalContext,
 } from '../../engine/atlas';
+import { applyReport, type ReportInput } from '../../engine/reports';
 import { AtlasNavigator } from '../AtlasNavigator';
+import { EvidenceDetails } from './EvidenceDetails';
+import { ReportForm } from './ReportForm';
 import { JumpwakeLogo } from '../JumpwakeLogo';
 import type { AtlasNavigation } from '../AtlasScene';
 import { layoutAtlas } from '../AtlasScene/layout';
 import styles from './AtlasShell.module.css';
-
-type Subject = AtlasView['subjects'][number];
-
-function label(subject: Subject): string {
-  const names = subject.claims.filter((claim) => claim.field === 'name');
-  return names.length
-    ? names.map((claim) => String(claim.value)).join(' / ')
-    : 'Unknown subject';
-}
+import { subjectLabel } from './subjectLabel';
 
 function value(claim: Claim): string {
   return claim.value === null
@@ -95,6 +90,8 @@ export function AtlasShell({
     else navigation.current?.reset();
     heading.current?.focus();
   }, [view, disclosureState]);
+  const label = (subject: AtlasView['subjects'][number]) =>
+    subjectLabel(subject, view.subjects);
   const search = query.trim().toLocaleLowerCase();
   const filtered = view.subjects.filter(
     (subject) =>
@@ -131,6 +128,13 @@ export function AtlasShell({
     if (placed.has(id)) navigation.current?.focus(id);
     else navigation.current?.reset();
     heading.current?.focus();
+  };
+  const record = (report: ReportInput) => {
+    const nextKnowledge = applyReport(disclosureState.knowledge, report);
+    setDisclosureState({ ...disclosureState, knowledge: nextKnowledge });
+    setSelected(
+      'new' in report.subject ? report.subject.new : report.subject.existing,
+    );
   };
   const declare = (target: { subject: KnowledgeId } | { label: string }) => {
     const result = declareLocationWithObservations(
@@ -184,6 +188,14 @@ export function AtlasShell({
               Declare new place
             </button>
           </form>
+          <ReportForm
+            view={view}
+            recordableClaims={knowledge.claims.map((claim) => claim.id)}
+            recordableRelationships={knowledge.relationships.flatMap((item) =>
+              item.id ? [item.id] : [],
+            )}
+            onRecord={record}
+          />
           <section aria-labelledby="local-information-title">
             <h3 id="local-information-title">Local information</h3>
             {localObservations.length ? (
@@ -352,6 +364,7 @@ export function AtlasShell({
               {!current.claims.some((claim) => claim.field === 'position') && (
                 <p>Position unknown</p>
               )}
+              <EvidenceDetails view={view} subject={current.id} />
               <h3>Related places</h3>
               {view.relationships.filter(
                 (relation) =>

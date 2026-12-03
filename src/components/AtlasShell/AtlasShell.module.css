@@ -124,6 +124,8 @@
   border-bottom: 1px solid #dcd6c9;
 }
 .map {
+  align-self: start;
+  min-height: 28rem;
   min-width: 0;
   min-height: 36rem;
   align-self: start;
