@@ -36,6 +36,8 @@ export interface Observation {
 export interface Disclosure {
   id: KnowledgeId;
   objective?: ObjectiveId;
+  /** A user-created label has no authored location identity. */
+  declaredLabel?: true;
 }
 export interface Relationship {
   id?: string;
@@ -78,6 +80,7 @@ export interface Knowledge {
 export interface LocalContext {
   initialLocation: KnowledgeId;
   allowedClaims: readonly Claim[];
+  disclosures?: readonly LocalDisclosure[];
 }
 export interface AtlasView {
   subjects: readonly { id: KnowledgeId; claims: readonly Claim[] }[];
@@ -317,7 +320,7 @@ export function declareLocation(
   return {
     location,
     knowledge: acquireKnowledge(knowledge, {
-      subjects: [{ id: location }],
+      subjects: [{ id: location, declaredLabel: true }],
       claims: [
         {
           id: `declared-name-${suffix}`,
@@ -351,4 +354,105 @@ export function projectAtlas(
     observations: knowledge.observations,
     evidenceLinks: knowledge.evidenceLinks ?? [],
   };
+}
+
+/** A locally available, explicitly authored disclosure, independent of objective facts. */
+export interface LocalDisclosure {
+  id: string;
+  revision: string;
+  location: KnowledgeId;
+  mode: 'observation' | 'consultation';
+  /** Append-only additions for this revision; existing evidence stays in knowledge. */
+  change: Partial<Knowledge>;
+}
+
+export interface DisclosureState {
+  knowledge: Knowledge;
+  location: KnowledgeId;
+  acquired: readonly { id: string; revision: string }[];
+}
+
+/** Apply only the exact current revision offered at the declared location. */
+function applyDisclosure(
+  state: DisclosureState,
+  disclosures: readonly LocalDisclosure[],
+  request: { id: string; revision: string; location: KnowledgeId },
+  mode: LocalDisclosure['mode'],
+): DisclosureState {
+  if (request.location !== state.location) return state;
+  if (
+    state.knowledge.subjects.find(({ id }) => id === state.location)
+      ?.declaredLabel
+  )
+    return state;
+  const matches = disclosures.filter(
+    (item) => item.id === request.id && item.location === state.location,
+  );
+  if (
+    matches.length !== 1 ||
+    matches[0]!.mode !== mode ||
+    matches[0]!.revision !== request.revision ||
+    state.acquired.some(
+      (item) => item.id === request.id && item.revision === request.revision,
+    )
+  )
+    return state;
+  return {
+    ...state,
+    knowledge: acquireKnowledge(state.knowledge, matches[0]!.change),
+    acquired: [
+      ...state.acquired,
+      { id: request.id, revision: request.revision },
+    ],
+  };
+}
+
+/** Consultable source identifiers contain no undisclosed content. */
+export function eligibleLocalSources(
+  state: DisclosureState,
+  disclosures: readonly LocalDisclosure[],
+): readonly { id: string; revision: string }[] {
+  if (
+    state.knowledge.subjects.find(({ id }) => id === state.location)
+      ?.declaredLabel
+  )
+    return [];
+  return disclosures
+    .filter(
+      (item) =>
+        item.mode === 'consultation' &&
+        item.location === state.location &&
+        disclosures.filter(
+          (candidate) =>
+            candidate.location === state.location && candidate.id === item.id,
+        ).length === 1,
+    )
+    .map(({ id, revision }) => ({ id, revision }));
+}
+
+export function applyLocalDisclosure(
+  state: DisclosureState,
+  disclosures: readonly LocalDisclosure[],
+  request: { id: string; revision: string; location: KnowledgeId },
+): DisclosureState {
+  return applyDisclosure(state, disclosures, request, 'consultation');
+}
+
+/** Acquire direct observations as part of a declaration. */
+export function declareLocationWithObservations(
+  state: DisclosureState,
+  target: { subject: KnowledgeId } | { label: string },
+  disclosures: readonly LocalDisclosure[],
+): DisclosureState {
+  const result = declareLocation(state.knowledge, target);
+  let next: DisclosureState = { ...state, ...result };
+  for (const disclosure of disclosures) {
+    if (
+      disclosure.mode === 'observation' &&
+      disclosure.location === next.location
+    ) {
+      next = applyDisclosure(next, disclosures, disclosure, 'observation');
+    }
+  }
+  return next;
 }

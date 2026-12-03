@@ -249,7 +249,10 @@ describe('location declarations', () => {
     const first = declareLocation(STARTER_KNOWLEDGE, { label: ' Veil ' });
     const second = declareLocation(first.knowledge, { label: 'Veil' });
     expect(first.location).not.toBe(second.location);
-    expect(first.knowledge.subjects.at(-1)).toEqual({ id: first.location });
+    expect(first.knowledge.subjects.at(-1)).toEqual({
+      id: first.location,
+      declaredLabel: true,
+    });
     expect(first.knowledge.claims.at(-1)).toMatchObject({
       subject: first.location,
       field: 'name',
@@ -282,6 +285,202 @@ describe('location declarations', () => {
     });
     expect(declareLocation(knowledge, { label: 'New' }).location).toBe(
       'declared-3',
+    );
+  });
+});
+
+describe('local disclosure commands', () => {
+  it('acquires direct observations once and rejects stale consultations', async () => {
+    const { applyLocalDisclosure, declareLocationWithObservations } =
+      await import('./atlas');
+    const location = STARTER_CONTEXT.initialLocation;
+    const initial = { knowledge: STARTER_KNOWLEDGE, location, acquired: [] };
+    const direct = {
+      id: 'local',
+      revision: '1',
+      location,
+      mode: 'observation' as const,
+      change: {
+        sources: [{ id: 'local-source', description: 'Local' }],
+        observations: [
+          {
+            id: 'local-observation',
+            source: 'local-source',
+            description: 'Seen',
+          },
+        ],
+      },
+    };
+    const first = declareLocationWithObservations(
+      initial,
+      { subject: location },
+      [direct],
+    );
+    expect(first.knowledge.sources).toHaveLength(
+      initial.knowledge.sources.length + 1,
+    );
+    expect(first.knowledge.observations).toContainEqual(
+      direct.change.observations[0],
+    );
+    expect(
+      declareLocationWithObservations(first, { subject: location }, [direct]),
+    ).toEqual(first);
+    const consult = {
+      id: 'guide',
+      revision: '2',
+      location,
+      mode: 'consultation' as const,
+      change: { sources: [{ id: 'guide-source', description: 'Guide' }] },
+    };
+    expect(
+      applyLocalDisclosure(first, [consult], {
+        id: 'guide',
+        revision: '1',
+        location,
+      }),
+    ).toBe(first);
+    expect(
+      applyLocalDisclosure(
+        { ...first, location: 'elsewhere' as KnowledgeId },
+        [consult],
+        { id: 'guide', revision: '2', location },
+      ).knowledge,
+    ).toBe(first.knowledge);
+    const acquired = applyLocalDisclosure(first, [consult], consult);
+    expect(acquired.knowledge.sources.at(-1)?.id).toBe('guide-source');
+    expect(applyLocalDisclosure(acquired, [consult], consult)).toBe(acquired);
+  });
+  it('preserves previous evidence across revisions and reveals relationships only when consulted', async () => {
+    const { applyLocalDisclosure, eligibleLocalSources } =
+      await import('./atlas');
+    const location = STARTER_CONTEXT.initialLocation;
+    const state = { knowledge: STARTER_KNOWLEDGE, location, acquired: [] };
+    const hidden = 'new-place' as KnowledgeId;
+    const first = {
+      id: 'guide',
+      revision: '1',
+      location,
+      mode: 'consultation' as const,
+      change: {
+        subjects: [{ id: hidden }],
+        relationships: [
+          {
+            from: location,
+            to: hidden,
+            kind: 'visits',
+            evidence: ['survey-record'],
+          },
+        ],
+      },
+    };
+    expect(eligibleLocalSources(state, [first])).toEqual([
+      { id: 'guide', revision: '1' },
+    ]);
+    expect(
+      projectAtlas(state.knowledge, STARTER_CONTEXT).subjects.some(
+        (item) => item.id === hidden,
+      ),
+    ).toBe(false);
+    const acquired = applyLocalDisclosure(state, [first], first);
+    expect(
+      projectAtlas(acquired.knowledge, STARTER_CONTEXT).relationships.some(
+        (item) => item.to === hidden,
+      ),
+    ).toBe(true);
+    const second = {
+      ...first,
+      revision: '2',
+      change: {
+        claims: [
+          {
+            id: 'revised-name',
+            subject: hidden,
+            field: 'name' as const,
+            value: 'Updated',
+            precision: 'exact' as const,
+            evidence: ['survey-record'],
+          },
+        ],
+      },
+    };
+    expect(applyLocalDisclosure(acquired, [second], first)).toBe(acquired);
+    const updated = applyLocalDisclosure(acquired, [second], second);
+    expect(updated.knowledge.relationships).toEqual(
+      acquired.knowledge.relationships,
+    );
+    expect(updated.knowledge.claims.at(-1)?.value).toBe('Updated');
+    expect(updated.acquired).toHaveLength(2);
+  });
+  it('rechecks availability and excludes ambiguous offers', async () => {
+    const { applyLocalDisclosure, eligibleLocalSources } =
+      await import('./atlas');
+    const location = STARTER_CONTEXT.initialLocation;
+    const state = { knowledge: STARTER_KNOWLEDGE, location, acquired: [] };
+    const offer = {
+      id: 'guide',
+      revision: '1',
+      location,
+      mode: 'consultation' as const,
+      change: { sources: [{ id: 'guide-source', description: 'Guide' }] },
+    };
+    expect(eligibleLocalSources(state, [offer])).toHaveLength(1);
+    expect(applyLocalDisclosure(state, [], offer)).toBe(state);
+    expect(eligibleLocalSources(state, [offer, offer])).toEqual([]);
+    expect(applyLocalDisclosure(state, [offer, offer], offer)).toBe(state);
+    const newer = { ...offer, revision: '2' };
+    expect(eligibleLocalSources(state, [offer, newer])).toEqual([]);
+    expect(applyLocalDisclosure(state, [offer, newer], offer)).toBe(state);
+    expect(applyLocalDisclosure(state, [offer, newer], newer)).toBe(state);
+    const observation = { ...offer, mode: 'observation' as const };
+    expect(eligibleLocalSources(state, [offer, observation])).toEqual([]);
+    expect(applyLocalDisclosure(state, [offer, observation], offer)).toBe(
+      state,
+    );
+    const { declareLocationWithObservations } = await import('./atlas');
+    const result = declareLocationWithObservations(
+      state,
+      { subject: location },
+      [observation, { ...observation, revision: '2' }],
+    );
+    expect(result.knowledge).toBe(state.knowledge);
+    expect(result.acquired).toEqual([]);
+  });
+  it('never matches generated label identities to authored disclosures, including on later visits', async () => {
+    const {
+      applyLocalDisclosure,
+      declareLocationWithObservations,
+      eligibleLocalSources,
+    } = await import('./atlas');
+    const location = 'declared-1' as KnowledgeId;
+    const initial = {
+      knowledge: STARTER_KNOWLEDGE,
+      location: STARTER_CONTEXT.initialLocation,
+      acquired: [],
+    };
+    const observation = {
+      id: 'o',
+      revision: '1',
+      location,
+      mode: 'observation' as const,
+      change: { sources: [{ id: 'secret', description: 'Secret' }] },
+    };
+    const consultation = { ...observation, mode: 'consultation' as const };
+    const declared = declareLocationWithObservations(
+      initial,
+      { label: 'New' },
+      [observation],
+    );
+    expect(declared.location).toBe(location);
+    expect(declared.knowledge.sources).toEqual(initial.knowledge.sources);
+    const revisited = declareLocationWithObservations(
+      declared,
+      { subject: location },
+      [observation],
+    );
+    expect(revisited.knowledge.sources).toEqual(initial.knowledge.sources);
+    expect(eligibleLocalSources(revisited, [consultation])).toEqual([]);
+    expect(applyLocalDisclosure(revisited, [consultation], consultation)).toBe(
+      revisited,
     );
   });
 });
