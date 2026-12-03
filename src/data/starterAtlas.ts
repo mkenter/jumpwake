@@ -100,6 +100,7 @@ export const STARTER_KNOWLEDGE: Knowledge = {
   ],
   relationships: [
     {
+      id: 'moon-orbits-world',
       from: known('moon'),
       to: known('world'),
       kind: 'orbits',

@@ -24,9 +24,11 @@ function label(subject: Subject): string {
 }
 
 function value(claim: Claim): string {
-  return Array.isArray(claim.value)
-    ? claim.value.join(', ')
-    : String(claim.value);
+  return claim.value === null
+    ? 'Unknown'
+    : Array.isArray(claim.value)
+      ? claim.value.join(', ')
+      : String(claim.value);
 }
 
 export function AtlasShell({

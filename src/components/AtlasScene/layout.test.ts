@@ -10,10 +10,80 @@ import {
   type KnowledgeId,
   type ObjectiveId,
 } from '../../engine/atlas';
+import { applyReport } from '../../engine/reports';
 import { frameAtlas, layoutAtlas } from './layout';
 
 const known = (id: string) => id as KnowledgeId;
 describe('atlas scene layout', () => {
+  it('keeps unknown reports unplaced and conflicting positions unplaced without losing approximate precision', () => {
+    const input = {
+      subject: { new: known('report-place') },
+      source: { existing: 'survey' },
+      observation: { id: 'report-unknown', description: 'Position unknown' },
+      claims: [
+        {
+          id: 'unknown-position',
+          field: 'position',
+          value: null,
+          precision: 'unknown' as const,
+        },
+      ],
+    };
+    const unknown = applyReport(STARTER_KNOWLEDGE, input);
+    expect(
+      layoutAtlas(projectAtlas(unknown, STARTER_CONTEXT)).bodies.some(
+        ({ id }) => id === 'report-place',
+      ),
+    ).toBe(false);
+    const approximate = applyReport(unknown, {
+      subject: { existing: known('report-place') },
+      source: { existing: 'survey' },
+      observation: {
+        id: 'report-position',
+        description: 'Approximate position',
+      },
+      claims: [
+        {
+          id: 'approximate-position',
+          field: 'position',
+          value: [3, 4, 5],
+          precision: 'approximate',
+        },
+      ],
+    });
+    expect(
+      layoutAtlas(projectAtlas(approximate, STARTER_CONTEXT)).bodies.find(
+        ({ id }) => id === 'report-place',
+      )?.precision,
+    ).toBe('approximate');
+    const conflict = applyReport(approximate, {
+      subject: { existing: known('report-place') },
+      source: { existing: 'survey' },
+      observation: { id: 'report-conflict', description: 'Different position' },
+      claims: [
+        {
+          id: 'conflicting-position',
+          field: 'position',
+          value: [6, 4, 5],
+          precision: 'exact',
+        },
+      ],
+      links: [
+        {
+          id: 'correction',
+          kind: 'correction',
+          targetType: 'claim',
+          from: 'conflicting-position',
+          to: 'approximate-position',
+        },
+      ],
+    });
+    expect(
+      layoutAtlas(projectAtlas(conflict, STARTER_CONTEXT)).bodies.some(
+        ({ id }) => id === 'report-place',
+      ),
+    ).toBe(false);
+  });
   it('places only known positions and links only placed endpoints', () => {
     const view = projectAtlas(STARTER_KNOWLEDGE, STARTER_CONTEXT);
     const layout = layoutAtlas(view);
@@ -93,6 +163,7 @@ describe('atlas scene layout', () => {
         relationships: [],
         sources: [],
         observations: [],
+        evidenceLinks: [],
       }).radius,
     ).toBe(1);
     const single = layoutAtlas({
@@ -100,6 +171,7 @@ describe('atlas scene layout', () => {
       relationships: [],
       sources: [],
       observations: [],
+      evidenceLinks: [],
     });
     expect(single.bodies[0]?.position).toEqual([0, 0, 0]);
   });
