@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openIndex, openChartControls } from './atlas-controls';
 
 test('generated scene and survey use the same known system', async ({
   page,
@@ -35,6 +36,7 @@ test('generated scene and survey use the same known system', async ({
       [star, world].map(async (label) => label.getAttribute('style')),
     ),
   ).toEqual(initial);
+  await openChartControls(page);
   await page.getByRole('button', { name: 'View wider atlas' }).click();
   await page
     .getByRole('button', { name: 'Return to declared location' })
@@ -45,6 +47,7 @@ test('generated scene and survey use the same known system', async ({
   await expect(
     page.getByText('Declared location:', { exact: false }),
   ).toContainText('Main world');
+  await openIndex(page);
   const local = page.getByRole('region', { name: 'Local information' });
   await local
     .getByRole('button', { name: 'Consult Local survey record' })
@@ -52,8 +55,10 @@ test('generated scene and survey use the same known system', async ({
   await expect(
     local.getByRole('button', { name: 'Consulted Local survey record' }),
   ).toBeDisabled();
+  await openChartControls(page);
   await page.getByRole('button', { name: 'View wider atlas' }).click();
   await expect(scene.getByText('Major secondary body (approx.)')).toBeVisible();
+  await openIndex(page);
   await page
     .getByRole('region', { name: 'Known places' })
     .getByRole('button', { name: 'Major secondary body' })
@@ -67,11 +72,13 @@ test('generated scene and survey use the same known system', async ({
     .first();
   await expect(report).toContainText('Local survey record');
   await expect(report).toContainText('position:');
+  await openIndex(page);
   await page
     .getByRole('region', { name: 'Known places' })
     .getByRole('button', { name: 'Primary star' })
     .click();
   await page.getByRole('button', { name: 'Set as declared location' }).click();
+  await openIndex(page);
   await page
     .getByRole('region', { name: 'Known places' })
     .getByRole('button', { name: 'Major secondary body' })
@@ -100,10 +107,11 @@ test('a no-starport opening retains a usable map and survey', async ({
   const scene = page.getByTestId('atlas-scene');
   await expect(scene.getByText('Primary star (approx.)')).toBeVisible();
   await expect(scene.getByText('Main world (approx.)')).toBeVisible();
-  const local = page.getByRole('region', { name: 'Local information' });
   await expect(
     page.getByLabel('Starport: established, Class X — no starport'),
   ).toBeVisible();
+  await openIndex(page);
+  const local = page.getByRole('region', { name: 'Local information' });
   await expect(
     local.getByRole('button', { name: 'Consult Local survey record' }),
   ).toBeVisible();

@@ -1,15 +1,19 @@
 import { expect, test } from '@playwright/test';
+import { openIndex, openInspector } from './atlas-controls';
 
 test('restores reports, consultation, declaration and a disputed partial profile together', async ({
   page,
 }) => {
   await page.goto('/');
+  await openIndex(page);
   await page
     .getByRole('button', { name: 'Consult Local survey record' })
     .click();
+  await openIndex(page);
   await expect(
     page.getByRole('button', { name: 'Consulted Local survey record' }),
   ).toBeDisabled();
+  await openIndex(page);
   await page.getByText('Record a report', { exact: true }).click();
   await page.getByLabel('New subject name').fill('Uncharted');
   await page.getByLabel('Source description').fill('Traveller');
@@ -20,9 +24,11 @@ test('restores reports, consultation, declaration and a disputed partial profile
     .selectOption('size');
   await page.getByLabel('Value', { exact: true }).fill('0');
   await page.getByRole('button', { name: 'Record report' }).click();
+  await openInspector(page);
   await expect(
     page.getByLabel('Size: uncertain, Rating 0 — small body or belt'),
   ).toBeVisible();
+  await openIndex(page);
   await page
     .getByRole('combobox', { name: 'Subject', exact: true })
     .selectOption({ label: 'Uncharted' });
@@ -34,6 +40,7 @@ test('restores reports, consultation, declaration and a disputed partial profile
     .selectOption('size');
   await page.getByLabel('Value', { exact: true }).fill('10');
   await page.getByRole('button', { name: 'Record report' }).click();
+  await openInspector(page);
   await expect(page.getByLabel('Size: disputed')).toBeVisible();
   await expect(page.getByLabel('Atmosphere: unknown')).toBeVisible();
   await page.getByRole('button', { name: 'Set as declared location' }).click();
@@ -44,6 +51,7 @@ test('restores reports, consultation, declaration and a disputed partial profile
   await expect(
     page.getByText('Declared location:', { exact: false }),
   ).toContainText('Uncharted');
+  await openInspector(page);
   await expect(page.getByLabel('Size: disputed')).toBeVisible();
   await expect(page.getByLabel('Atmosphere: unknown')).toBeVisible();
   await page.getByText('World details', { exact: true }).click();
@@ -53,14 +61,17 @@ test('restores reports, consultation, declaration and a disputed partial profile
   await expect(
     page.getByText('Surveyor: A larger body.', { exact: true }),
   ).toBeVisible();
+  await openIndex(page);
   await page
     .getByRole('region', { name: 'Known places' })
     .getByRole('button', { name: 'Main world' })
     .click();
   await page.getByRole('button', { name: 'Set as declared location' }).click();
+  await openIndex(page);
   await expect(
     page.getByRole('button', { name: 'Consulted Local survey record' }),
   ).toBeDisabled();
+  await openIndex(page);
   await page
     .getByRole('region', { name: 'Known places' })
     .getByRole('button', { name: 'Major secondary body' })
@@ -87,6 +98,7 @@ test('aborted writes never publish the change and retain the report for retry', 
       return request;
     };
   });
+  await openIndex(page);
   await page.getByText('Record a report', { exact: true }).click();
   await page.getByLabel('New subject name').fill('Unsaved');
   await page.getByLabel('Source description').fill('Witness');
@@ -102,8 +114,10 @@ test('aborted writes never publish the change and retain the report for retry', 
       .getByRole('button', { name: 'Unsaved' }),
   ).toHaveCount(0);
   await page.getByRole('button', { name: 'Record report' }).click();
+  await openInspector(page);
   await expect(page.getByRole('heading', { name: 'Unsaved' })).toBeVisible();
   await page.reload();
+  await openIndex(page);
   await expect(
     page
       .getByRole('region', { name: 'Known places' })
@@ -124,11 +138,13 @@ test('stale tabs must reload before retrying and preserve the winning revision',
   await expect(
     other.getByText('Declared location:', { exact: false }),
   ).toContainText('Main world');
+  await openIndex(page);
   await page.getByLabel('Declare an unlisted place').fill('First');
   await page.getByRole('button', { name: 'Declare new place' }).click();
   await expect(
     page.getByText('Declared location:', { exact: false }),
   ).toContainText('First');
+  await openIndex(other);
   await other.getByLabel('Declare an unlisted place').fill('Stale');
   await other.getByRole('button', { name: 'Declare new place' }).click();
   await expect(other.getByText(/changed in another tab/)).toBeVisible();
@@ -142,11 +158,13 @@ test('stale tabs must reload before retrying and preserve the winning revision',
   await expect(
     other.getByText('Declared location:', { exact: false }),
   ).toContainText('First');
+  await openIndex(other);
   await expect(
     other
       .getByRole('region', { name: 'Known places' })
       .getByRole('button', { name: 'Stale' }),
   ).toHaveCount(0);
+  await openIndex(other);
   await other.getByLabel('Declare an unlisted place').fill('Second');
   await other.getByRole('button', { name: 'Declare new place' }).click();
   await expect(

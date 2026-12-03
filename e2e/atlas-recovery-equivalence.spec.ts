@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openIndex, openInspector, openBackup } from './atlas-controls';
 import { createGeneratedAtlas } from '../src/data/generatedAtlas';
 import type { AtlasSnapshot } from '../src/engine/snapshot';
 
@@ -177,6 +178,7 @@ test('hidden objective differences do not change the production atlas before or 
     await expect(
       page.getByRole('heading', { name: 'Main world' }),
     ).toBeFocused();
+    await openIndex(page);
     await page
       .getByRole('button', { name: 'Consult Local survey record' })
       .click();
@@ -188,12 +190,16 @@ test('hidden objective differences do not change the production atlas before or 
       .getByRole('combobox', { name: 'Subject', exact: true })
       .selectOption({ label: 'Main world' });
     await recordSize(page, 'Traveller', '0');
+    await openInspector(page);
     await expect(
       page.getByLabel('Size: uncertain, Rating 0 — small body or belt'),
     ).toBeVisible();
+    await openIndex(page);
     await recordSize(page, 'Surveyor', '10');
+    await openInspector(page);
     await expect(page.getByLabel('Size: disputed')).toBeVisible();
     await expect(page.getByLabel('Atmosphere: unknown')).toBeVisible();
+    await openIndex(page);
     await page
       .getByRole('combobox', { name: 'Subject', exact: true })
       .selectOption({ label: 'Main world' });
@@ -206,6 +212,7 @@ test('hidden objective differences do not change the production atlas before or 
       .selectOption('population');
     await page.getByLabel('Value', { exact: true }).fill('0');
     await page.getByRole('button', { name: 'Record report' }).click();
+    await openInspector(page);
     await expect(
       page.getByText('The acquired records describe an uninhabited world.'),
     ).toBeVisible();
@@ -218,11 +225,17 @@ test('hidden objective differences do not change the production atlas before or 
       page.getByText('Surveyor: Surveyor measured size 10.', { exact: true }),
     ).toBeVisible();
     observations.push(await visibleState(page));
+    await openBackup(page);
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download backup' }).click();
     const download = await downloadPromise;
+    await openIndex(page);
     await page.getByLabel('Declare an unlisted place').fill('Temporary');
     await page.getByRole('button', { name: 'Declare new place' }).click();
+    await expect(
+      page.getByText('Declared location:', { exact: false }),
+    ).toContainText('Temporary');
+    await openBackup(page);
     await page
       .getByLabel(/Choose a backup to restore/)
       .setInputFiles((await download.path())!);
@@ -231,6 +244,7 @@ test('hidden objective differences do not change the production atlas before or 
     await page.reload();
     await expect(page.getByLabel('Size: disputed')).toBeVisible();
     await expect(page.getByLabel('Atmosphere: unknown')).toBeVisible();
+    await openInspector(page);
     await expect(
       page.getByText('The acquired records describe an uninhabited world.'),
     ).toBeVisible();
@@ -248,6 +262,7 @@ test('hidden objective differences do not change the production atlas before or 
     expect(restoredView.accessibility).toContain('No inhabitants.');
     expect(restoredView.accessibility).not.toContain('secret-body');
     observations.push(restoredView);
+    await openIndex(page);
     await page.getByRole('searchbox').fill('Major');
     await expect(
       page
@@ -274,17 +289,20 @@ test('keyboard inspection and discovery survive graphics loss and backup restore
   await expect(
     page.getByRole('status').filter({ hasText: 'Graphics unavailable' }),
   ).toBeVisible();
+  await openIndex(page);
   const consult = page.getByRole('button', {
     name: 'Consult Local survey record',
   });
   await consult.focus();
   await page.keyboard.press('Enter');
+  await openIndex(page);
   await expect(
     page.getByRole('button', { name: 'Consulted Local survey record' }),
   ).toBeDisabled();
   const secondary = page
     .getByRole('region', { name: 'Known places' })
     .getByRole('button', { name: 'Major secondary body' });
+  await openIndex(page);
   await secondary.focus();
   await page.keyboard.press('Enter');
   await expect(
@@ -295,11 +313,17 @@ test('keyboard inspection and discovery survive graphics loss and backup restore
   await expect(
     page.getByText('Schematic position of the major secondary body.').first(),
   ).toBeVisible();
+  await openBackup(page);
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download backup' }).click();
   const download = await downloadPromise;
+  await openIndex(page);
   await page.getByLabel('Declare an unlisted place').fill('Temporary');
   await page.getByRole('button', { name: 'Declare new place' }).click();
+  await expect(
+    page.getByText('Declared location:', { exact: false }),
+  ).toContainText('Temporary');
+  await openBackup(page);
   await page
     .getByLabel(/Choose a backup to restore/)
     .setInputFiles((await download.path())!);
@@ -314,9 +338,11 @@ test('keyboard inspection and discovery survive graphics loss and backup restore
   await expect(
     page.getByRole('status').filter({ hasText: 'Graphics unavailable' }),
   ).toBeVisible();
+  await openIndex(page);
   await expect(
     page.getByRole('button', { name: 'Consulted Local survey record' }),
   ).toBeDisabled();
+  await openIndex(page);
   await secondary.focus();
   await page.keyboard.press('Enter');
   await expect(
@@ -327,6 +353,7 @@ test('keyboard inspection and discovery survive graphics loss and backup restore
   await expect(
     page.getByText('Schematic position of the major secondary body.').first(),
   ).toBeVisible();
+  await openIndex(page);
   await page.getByText('Record a report', { exact: true }).focus();
   await page.keyboard.press('Enter');
   await page.getByLabel('New subject name').fill('After recovery');
@@ -334,10 +361,12 @@ test('keyboard inspection and discovery survive graphics loss and backup restore
   await page.getByLabel('Original report').fill('Still available.');
   await page.getByRole('button', { name: 'Record report' }).focus();
   await page.keyboard.press('Enter');
+  await openInspector(page);
   await expect(
     page.getByRole('heading', { name: 'After recovery' }),
   ).toBeVisible();
   await page.reload();
+  await openIndex(page);
   await expect(
     page.getByRole('button', { name: 'After recovery' }),
   ).toBeVisible();
