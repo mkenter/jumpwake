@@ -55,7 +55,7 @@ function snapshots(): [AtlasSnapshot, AtlasSnapshot] {
         government: 0,
         lawLevel: 0,
         techLevel: 0,
-        gasGiant: false,
+        gasGiant: second.system.profile.characteristics.gasGiant,
       },
     },
     places: [
