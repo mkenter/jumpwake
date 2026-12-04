@@ -16,6 +16,9 @@ test('generated scene and survey use the same known system', async ({
   await expect(scene.getByText('Main world orbits Primary star')).toHaveCount(
     0,
   );
+  await expect(scene.getByText('Major secondary body (approx.)')).toHaveCount(
+    0,
+  );
   await expect(scene.getByText('Major secondary body')).toHaveCount(0);
   const initial = await Promise.all(
     [star, world].map(async (label) => label.getAttribute('style')),

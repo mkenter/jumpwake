@@ -147,24 +147,19 @@ export function AtlasScene({
         labels.append(label);
         labelEntries.push({ body: mesh, label });
       }
-      for (const link of layout.links) {
-        const from = pickables.get(link.from);
-        const to = pickables.get(link.to);
-        if (from && to) {
-          scene.add(
-            new THREE.Line(
-              new THREE.BufferGeometry().setFromPoints([
-                from.position,
-                to.position,
-              ]),
-              new THREE.LineBasicMaterial({
-                color: 0x718995,
-                transparent: true,
-                opacity: 0.65,
-              }),
-            ),
-          );
-        }
+      for (const orbit of layout.orbits) {
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(
+            orbit.points.map((point) => new THREE.Vector3(...point)),
+          ),
+          new THREE.LineBasicMaterial({
+            color: 0xb69b6a,
+            transparent: true,
+            opacity: 0.45,
+            depthWrite: false,
+          }),
+        );
+        scene.add(line);
       }
       const currentMarker = document.createElement('span');
       currentMarker.className = styles.currentMarker!;
@@ -237,7 +232,7 @@ export function AtlasScene({
               (activeCamera.top - activeCamera.bottom);
             const y = ((1 - point.y) * height) / 2;
             if (marker === selectedMarker) {
-              const size = Math.max(18, radius * 2.8);
+              const size = Math.max(18, radius * 2 + 16);
               marker.style.width = `${size}px`;
               marker.style.height = `${size}px`;
               marker.style.top = `${y}px`;
@@ -245,7 +240,7 @@ export function AtlasScene({
               const size = Math.max(8, Math.min(16, radius * 0.7));
               marker.style.width = `${size}px`;
               marker.style.height = `${size}px`;
-              marker.style.top = `${y - radius - Math.max(4, radius * 0.2)}px`;
+              marker.style.top = `${y - radius - 10 - size * 0.21}px`;
             }
           }
           const occupied: {

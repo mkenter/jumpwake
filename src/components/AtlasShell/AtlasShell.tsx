@@ -374,7 +374,8 @@ export function AtlasShell({
           Local context: {location ? label(location) : 'Unknown'}
           {!placed.has(declared) ? ' — position unknown' : ''}{' '}
           <span>
-            · Drag to rotate · scroll to zoom · select a marker to inspect
+            · Drag to rotate · scroll to zoom · select a marker to inspect ·
+            Orbit guides are schematic, not measured paths
           </span>
         </p>
         <section

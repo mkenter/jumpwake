@@ -603,9 +603,7 @@ test('markers stay outside bodies as zoom changes', async ({ page }) => {
   const zoomedTarget = (await target.boundingBox())!;
   expect(zoomedMarker.width).toBeGreaterThanOrEqual(initialMarker.width);
   expect(zoomedMarker.width).toBeLessThan(24);
-  expect(zoomedMarker.y + zoomedMarker.height).toBeLessThan(
-    zoomedTarget.y + zoomedTarget.height / 2,
-  );
+  expect(zoomedMarker.y + zoomedMarker.height).toBeLessThan(zoomedTarget.y + 8);
   for (let i = 0; i < 12; i++) await page.keyboard.press('-');
   await expect
     .poll(async () => (await target.boundingBox())!.width)
