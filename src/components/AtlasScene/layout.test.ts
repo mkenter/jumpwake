@@ -11,10 +11,17 @@ import {
   type ObjectiveId,
 } from '../../engine/atlas';
 import { applyReport } from '../../engine/reports';
-import { frameAtlas, layoutAtlas } from './layout';
+import { bodyRadius, frameAtlas, layoutAtlas } from './layout';
 
 const known = (id: string) => id as KnowledgeId;
 describe('atlas scene layout', () => {
+  it('uses schematic sizes that distinguish known moons and gas giants', () => {
+    expect(bodyRadius('moon')).toBeLessThan(bodyRadius('world'));
+    expect(bodyRadius('gasGiant')).toBeGreaterThan(bodyRadius('world'));
+    expect(bodyRadius('star')).toBeGreaterThan(bodyRadius('gasGiant'));
+    expect(bodyRadius('unknown')).toBe(bodyRadius('world'));
+    expect(bodyRadius('MOON')).toBe(bodyRadius('moon'));
+  });
   it('keeps unknown reports unplaced and conflicting positions unplaced without losing approximate precision', () => {
     const input = {
       subject: { new: known('report-place') },

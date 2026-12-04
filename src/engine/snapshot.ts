@@ -5,7 +5,7 @@ import {
   type Knowledge,
   type LocalContext,
 } from './atlas';
-import type { MaterializedSystem } from './system';
+import { SYSTEM_GENERATOR_VERSION, type MaterializedSystem } from './system';
 import { PROFILE_FIELDS, validateProfileValue } from './worldProfile';
 
 export const SNAPSHOT_SCHEMA_VERSION = 1 as const;
@@ -14,7 +14,12 @@ export const SNAPSHOT_SCHEMA_VERSION = 1 as const;
 export interface AtlasSnapshot {
   schemaVersion: typeof SNAPSHOT_SCHEMA_VERSION;
   revision: number;
-  system: Omit<MaterializedSystem, 'profile'> & {
+  system: Omit<
+    MaterializedSystem,
+    'profile' | 'generatorVersion' | 'mainWorld'
+  > & {
+    generatorVersion?: string;
+    mainWorld?: string;
     profile: Omit<MaterializedSystem['profile'], 'version'> & {
       version: string;
     };
@@ -82,7 +87,7 @@ export function validateSnapshot(
       !object(place) ||
       !text(place.id) ||
       ids.has(place.id) ||
-      !['star', 'world', 'gasGiant', 'secondary'].includes(
+      !['star', 'world', 'gasGiant', 'secondary', 'moon'].includes(
         place.kind as string,
       ) ||
       !position(place.position)
@@ -92,6 +97,7 @@ export function validateSnapshot(
     if (place.kind === 'star') stars.add(place.id);
   }
   const orbitingStars = new Set<string>();
+  const parents = new Map<string, string>();
   for (const relationship of system.relationships) {
     if (
       !object(relationship) ||
@@ -104,20 +110,77 @@ export function validateSnapshot(
     )
       throw new Error('Invalid system relationship');
     if (stars.has(relationship.to)) orbitingStars.add(relationship.from);
+    if (system.generatorVersion !== undefined && parents.has(relationship.from))
+      throw new Error('Duplicate orbital parent');
+    parents.set(relationship.from, relationship.to);
   }
-  if (
-    !system.places.some((place) => place.kind === 'star') ||
-    !system.places.some((place) => place.kind === 'world') ||
-    !system.places.some(
-      (place) => place.kind === 'secondary' || place.kind === 'gasGiant',
-    ) ||
-    system.places.length < 3 ||
-    system.relationships.length < 2 ||
-    !places.every(
-      (place) => place.kind === 'star' || orbitingStars.has(place.id),
+  if (system.generatorVersion === undefined) {
+    // Legacy snapshots have no topology version and retain their original contract.
+    if (
+      system.mainWorld !== undefined ||
+      places.some((place) => place.kind === 'moon') ||
+      !places.some((place) => place.kind === 'star') ||
+      !places.some((place) => place.kind === 'world') ||
+      !places.some(
+        (place) => place.kind === 'secondary' || place.kind === 'gasGiant',
+      ) ||
+      places.length < 3 ||
+      system.relationships.length < 2 ||
+      !places.every(
+        (place) => place.kind === 'star' || orbitingStars.has(place.id),
+      )
     )
-  )
-    throw new Error('Incomplete system topology');
+      throw new Error('Incomplete system topology');
+  } else {
+    if (system.generatorVersion !== SYSTEM_GENERATOR_VERSION)
+      throw new Error('Unsupported system generator version');
+    const byId = new Map(places.map((place) => [place.id, place]));
+    const primary = places.find((place) => place.kind === 'star');
+    const main = byId.get(system.mainWorld);
+    if (
+      stars.size !== 1 ||
+      !primary ||
+      !main ||
+      main.kind !== 'world' ||
+      places.filter((place) => place.kind === 'world').length !== 1 ||
+      places.length < 2 ||
+      places.length > 19 ||
+      system.relationships.length !== places.length - 1 ||
+      parents.has(primary.id) ||
+      places.some((place) => {
+        if (place.id === primary.id) return false;
+        const parent = byId.get(parents.get(place.id));
+        return (
+          !parent ||
+          (place.kind === 'moon'
+            ? !['world', 'secondary', 'gasGiant'].includes(parent.kind)
+            : place.kind === 'world'
+              ? parent.id !== primary.id && parent.kind !== 'gasGiant'
+              : parent.id !== primary.id)
+        );
+      }) ||
+      places.some((place) => place.kind === 'gasGiant') !==
+        system.profile.characteristics.gasGiant
+    )
+      throw new Error('Invalid hierarchical system topology');
+    const major = places.filter(
+      (place) => place.kind !== 'star' && place.kind !== 'moon',
+    );
+    if (
+      major.length > 6 ||
+      major.filter((place) => place.kind === 'secondary').length > 3 ||
+      major.filter((place) => place.kind === 'gasGiant').length > 2 ||
+      major.some(
+        (place) =>
+          places.filter(
+            (candidate) =>
+              candidate.kind === 'moon' &&
+              parents.get(candidate.id) === place.id,
+          ).length > 2,
+      )
+    )
+      throw new Error('Invalid system body count');
+  }
   if (
     !object(value.state) ||
     !object(value.state.knowledge) ||

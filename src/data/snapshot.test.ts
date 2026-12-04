@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createGeneratedAtlas } from './generatedAtlas';
 import { validateSnapshot } from '../engine/snapshot';
 import { applyLocalDisclosure } from '../engine/atlas';
+import { parseBackup, serializeBackup } from '../engine/backup';
 
 type Mutable<T> = T extends string | number | boolean
   ? T
@@ -31,6 +32,19 @@ describe('snapshot validation', () => {
     expect(() => validateSnapshot(value)).not.toThrow();
     expect(value.system.profile.characteristics.size).toBe(10);
     expect(value.system.profile.version).toBe('older');
+  });
+  it('validates generated snapshots across sparse and hierarchical systems', () => {
+    for (let i = 0; i < 200; i++) {
+      const { system, knowledge, context } = createGeneratedAtlas(String(i));
+      const value = {
+        schemaVersion: 1,
+        revision: 1,
+        system,
+        state: { knowledge, location: context.initialLocation, acquired: [] },
+        context,
+      };
+      expect(() => validateSnapshot(value)).not.toThrow();
+    }
   });
   it('accepts a disclosure after its additions have been acquired', () => {
     const { system, knowledge, context } = createGeneratedAtlas('test');
@@ -134,27 +148,87 @@ describe('snapshot validation', () => {
       expect(() => validateSnapshot(value)).toThrow();
     }
   });
-  it('rejects non-star bodies orbiting each other instead of the star', () => {
-    const value = snapshot();
-    const bodies = value.system.places.filter((place) => place.kind !== 'star');
-    value.system.relationships[0]!.to = bodies[1]!.id;
-    value.system.relationships[1]!.to = bodies[0]!.id;
-    expect(() => validateSnapshot(value)).toThrow('Incomplete system topology');
-  });
-  it('validates large topologies and still rejects an unconnected body', () => {
-    const value = snapshot();
-    const star = value.system.places.find((place) => place.kind === 'star')!;
-    for (let i = 0; i < 4000; i++) {
-      const id = `extra-${i}` as typeof star.id;
-      value.system.places.push({ id, kind: 'secondary', position: [0, 0, 0] });
-      value.system.relationships.push({
-        from: id,
-        to: star.id,
-        kind: 'orbits',
-      });
+  it('rejects invalid hierarchy, generator versions, counts and profile mismatch', () => {
+    const mutations: ((value: ReturnType<typeof snapshot>) => void)[] = [
+      (v) => {
+        v.system.generatorVersion = 'future' as never;
+      },
+      (v) => {
+        v.system.mainWorld = 'missing' as never;
+      },
+      (v) => {
+        v.system.relationships.push(v.system.relationships[0]!);
+      },
+      (v) => {
+        v.system.relationships.pop();
+      },
+      (v) => {
+        v.system.profile.characteristics.gasGiant =
+          !v.system.profile.characteristics.gasGiant;
+      },
+      (v) => {
+        v.system.places[0]!.position = [Infinity, 0, 0];
+      },
+      (v) => {
+        const star = v.system.places.find((p) => p.kind === 'star')!;
+        for (let i = 0; i < 20; i++) {
+          const id = `extra-${i}` as typeof star.id;
+          v.system.places.push({ id, kind: 'secondary', position: [i, 0, 0] });
+          v.system.relationships.push({
+            from: id,
+            to: star.id,
+            kind: 'orbits',
+          });
+        }
+      },
+      (v) => {
+        const nonStar = v.system.places.filter((p) => p.kind !== 'star');
+        v.system.relationships[0]!.to = nonStar[1]!.id;
+        v.system.relationships[1]!.to = nonStar[0]!.id;
+      },
+    ];
+    for (const mutate of mutations) {
+      const value = snapshot();
+      mutate(value);
+      expect(() => validateSnapshot(value)).toThrow();
     }
+  });
+  it('preserves legacy materialized systems without a topology generator version', () => {
+    const value = snapshot();
+    const star = value.system.places.find((p) => p.kind === 'star')!;
+    const world = value.system.places.find(
+      (p) => p.id === value.system.mainWorld,
+    )!;
+    // Model the original three-body format independently of current generation.
+    const secondary = {
+      id: 'old-secondary' as typeof star.id,
+      kind: 'secondary' as const,
+      position: [0, 0, -12] as [number, number, number],
+    };
+    value.system = {
+      profile: value.system.profile,
+      places: [star, world, secondary],
+      relationships: [
+        { from: world.id, to: star.id, kind: 'orbits' },
+        { from: secondary.id, to: star.id, kind: 'orbits' },
+      ],
+    } as typeof value.system;
+    value.state.knowledge = {
+      subjects: [{ id: 'main-world' as never, objective: world.id }],
+      sources: [],
+      observations: [],
+      claims: [],
+      relationships: [],
+    };
+    value.context = {
+      initialLocation: 'main-world' as never,
+      allowedClaims: [],
+      disclosures: [],
+    };
+    const before = JSON.stringify(value);
     expect(() => validateSnapshot(value)).not.toThrow();
-    value.system.relationships.pop();
-    expect(() => validateSnapshot(value)).toThrow('Incomplete system topology');
+    expect(JSON.stringify(value)).toBe(before);
+    validateSnapshot(value);
+    expect(parseBackup(serializeBackup(value))).toEqual(value);
   });
 });
