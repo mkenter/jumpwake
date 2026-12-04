@@ -29,7 +29,11 @@ export interface AtlasSceneProps {
 
 function disposeScene(scene: THREE.Scene) {
   scene.traverse((object) => {
-    if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
+    if (
+      object instanceof THREE.Mesh ||
+      object instanceof THREE.Line ||
+      object instanceof THREE.Points
+    ) {
       object.geometry.dispose();
       const materials = Array.isArray(object.material)
         ? object.material
@@ -119,6 +123,34 @@ export function AtlasScene({
       camera = new THREE.OrthographicCamera();
       const activeCamera = camera;
       const pickables = new Map<KnowledgeId, THREE.Object3D>();
+      // Fixed decorative marks carry no atlas data and are never pickable.
+      const dustPositions: number[] = [];
+      for (let i = 0; i < 180; i++) {
+        const coordinate = (n: number) =>
+          (Math.sin(n * 127.1) * 43758.5453) % 1;
+        dustPositions.push(
+          coordinate(i * 3 + 1) * layout.radius * 2.5,
+          coordinate(i * 3 + 2) * layout.radius * 2.5,
+          coordinate(i * 3 + 3) * layout.radius * 2.5,
+        );
+      }
+      const dustGeometry = new THREE.BufferGeometry();
+      dustGeometry.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(dustPositions, 3),
+      );
+      const dust = new THREE.Points(
+        dustGeometry,
+        new THREE.PointsMaterial({
+          color: 0xdec99c,
+          size: 1.5,
+          sizeAttenuation: false,
+          transparent: true,
+          opacity: 0.22,
+          depthWrite: false,
+        }),
+      );
+      scene.add(dust);
       const labelEntries: { body: THREE.Object3D; label: HTMLSpanElement }[] =
         [];
       for (const body of layout.bodies) {

@@ -107,6 +107,11 @@ Object.assign(window, {
   atlasTest: {
     fail: () => current?.reportFailure(new Error('Graphics context lost')),
     loseContext: () => current?.renderer.forceContextLoss(),
+    showDust: (visible: boolean) => {
+      current?.scene.children.forEach((object) => {
+        if (object instanceof THREE.Points) object.visible = visible;
+      });
+    },
     screenPoint: (id: KnowledgeId) => {
       if (!current) return null;
       const object = current.pickables.get(id);
@@ -153,6 +158,16 @@ Object.assign(window, {
         ),
         bodies: [...current.pickables.keys()],
         lines: current.scene.children.filter((c) => c.type === 'Line').length,
+        dust: current.scene.children.flatMap((object) => {
+          if (!(object instanceof THREE.Points)) return [];
+          const positions = object.geometry.getAttribute('position');
+          return Array.from({ length: positions.count }, (_, index) =>
+            new THREE.Vector3()
+              .fromBufferAttribute(positions, index)
+              .project(current!.camera)
+              .toArray(),
+          );
+        }),
         guidePoints: current.scene.children.flatMap((object) => {
           if (!(object instanceof THREE.Line)) return [];
           const positions = object.geometry.getAttribute('position');

@@ -24,6 +24,7 @@ test('renders known geometry with WebGL, resizes and disposes', async ({
     camera: number[];
     bodies: string[];
     lines: number;
+    dust: number[][];
     guideDepths: number[];
     guidePoints: {
       position: number[];
@@ -42,6 +43,11 @@ test('renders known geometry with WebGL, resizes and disposes', async ({
   const initial = await inspect();
   expect(initial.bodies).toEqual(['star', 'world', 'moon', 'station']);
   expect(initial.lines).toBe(1);
+  expect(initial.dust).toHaveLength(180);
+  await page.evaluate('window.atlasTest.showDust(false)');
+  const withoutDust = await inspect();
+  expect(initial.calls - withoutDust.calls).toBe(1);
+  await page.evaluate('window.atlasTest.showDust(true)');
   expect(initial.guideDepths).toHaveLength(49);
   const first = initial.guidePoints[0]!;
   const last = initial.guidePoints[48]!;
@@ -63,6 +69,7 @@ test('renders known geometry with WebGL, resizes and disposes', async ({
   expect(initial.error).toBe(0);
   await page.evaluate('window.atlasTest.moveCamera()');
   const rotated = await inspect();
+  expect(rotated.dust).not.toEqual(initial.dust);
   expect(rotated.guidePoints[12]!.projected).not.toEqual(guide.projected);
   for (const point of rotated.guidePoints)
     for (const coordinate of point.projected)
