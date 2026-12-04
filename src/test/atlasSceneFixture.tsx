@@ -162,9 +162,13 @@ Object.assign(window, {
           if (!(object instanceof THREE.Points)) return [];
           const sizes = object.geometry.getAttribute('size');
           const shapes = object.geometry.getAttribute('shape');
+          const opacities = object.geometry.getAttribute('opacity');
+          const softness = object.geometry.getAttribute('softness');
           return Array.from({ length: sizes.count }, (_, i) => [
             sizes.getX(i),
             shapes.getX(i),
+            opacities.getX(i),
+            softness.getX(i),
           ]);
         }),
         dust: current.scene.children.flatMap((object) => {

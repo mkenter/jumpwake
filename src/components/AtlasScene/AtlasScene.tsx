@@ -127,6 +127,8 @@ export function AtlasScene({
       const dustPositions: number[] = [];
       const dustSizes: number[] = [];
       const dustShapes: number[] = [];
+      const dustOpacities: number[] = [];
+      const dustSoftness: number[] = [];
       for (let i = 0; i < 320; i++) {
         const coordinate = (n: number) =>
           (Math.sin(n * 127.1) * 43758.5453) % 1;
@@ -137,6 +139,8 @@ export function AtlasScene({
         );
         dustSizes.push(i % 19 === 0 ? 6 : i % 4 === 0 ? 4 : 2.5);
         dustShapes.push(i % 19 === 0 ? 2 : i % 4 === 0 ? 1 : 0);
+        dustOpacities.push(0.18 + ((i * 37) % 100) * 0.003);
+        dustSoftness.push(0.2 + ((i * 53) % 100) * 0.004);
       }
       const dustGeometry = new THREE.BufferGeometry();
       dustGeometry.setAttribute(
@@ -151,6 +155,14 @@ export function AtlasScene({
         'shape',
         new THREE.Float32BufferAttribute(dustShapes, 1),
       );
+      dustGeometry.setAttribute(
+        'opacity',
+        new THREE.Float32BufferAttribute(dustOpacities, 1),
+      );
+      dustGeometry.setAttribute(
+        'softness',
+        new THREE.Float32BufferAttribute(dustSoftness, 1),
+      );
       const dust = new THREE.Points(
         dustGeometry,
         new THREE.ShaderMaterial({
@@ -158,22 +170,31 @@ export function AtlasScene({
           vertexShader: `
             attribute float size;
             attribute float shape;
+            attribute float opacity;
+            attribute float softness;
             uniform float pixelRatio;
             varying float particleShape;
+            varying float particleOpacity;
+            varying float particleSoftness;
             void main() {
               particleShape = shape;
+              particleOpacity = opacity;
+              particleSoftness = softness;
               gl_PointSize = size * pixelRatio;
               gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
             }
           `,
           fragmentShader: `
             varying float particleShape;
+            varying float particleOpacity;
+            varying float particleSoftness;
             void main() {
               vec2 p = abs(gl_PointCoord * 2.0 - 1.0);
-              if (particleShape < 0.5 && length(p) > 1.0) discard;
-              if (particleShape >= 0.5 && particleShape < 1.5 && p.x + p.y > 1.0) discard;
-              if (particleShape >= 1.5 && min(p.x, p.y) > 0.25) discard;
-              gl_FragColor = vec4(0.871, 0.788, 0.612, 0.65);
+              float distance = length(p);
+              if (particleShape >= 0.5 && particleShape < 1.5) distance = p.x + p.y;
+              if (particleShape >= 1.5) distance = max(min(p.x, p.y) * 4.0, max(p.x, p.y));
+              float alpha = particleOpacity * (1.0 - smoothstep(1.0 - particleSoftness, 1.0, distance));
+              gl_FragColor = vec4(0.871, 0.788, 0.612, alpha);
             }
           `,
           transparent: true,

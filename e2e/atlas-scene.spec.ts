@@ -47,6 +47,11 @@ test('renders known geometry with WebGL, resizes and disposes', async ({
   expect(initial.dust).toHaveLength(320);
   expect(new Set(initial.dustStyles.map(([size]) => size)).size).toBe(3);
   expect(new Set(initial.dustStyles.map(([, shape]) => shape)).size).toBe(3);
+  const opacities = initial.dustStyles.map((style) => style[2]!);
+  const softness = initial.dustStyles.map((style) => style[3]!);
+  expect(Math.min(...opacities)).toBeLessThan(0.2);
+  expect(Math.max(...opacities)).toBeLessThan(0.5);
+  expect(Math.max(...softness) - Math.min(...softness)).toBeGreaterThan(0.3);
   await page.evaluate('window.atlasTest.showDust(false)');
   const withoutDust = await inspect();
   expect(initial.calls - withoutDust.calls).toBe(1);
