@@ -26,7 +26,7 @@ export async function openBackup(page: Page) {
 }
 
 export async function openChartControls(page: Page) {
-  const summary = page.getByText('Chart controls', { exact: true });
+  const summary = page.locator('summary[aria-label="Chart controls"]');
   if ((await summary.locator('..').getAttribute('open')) === null)
     await summary.click();
 }

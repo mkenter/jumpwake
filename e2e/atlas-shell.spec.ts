@@ -66,11 +66,13 @@ test('canvas selection, index and related links share an inspector and survive c
   await page.goto('/e2e/atlas-shell-fixture/');
   const canvas = page.getByLabel('Atlas camera', { exact: false });
   await expect(canvas).toBeVisible();
-  const label = page.getByText('Haven (approx.)', { exact: true });
+  const label = page
+    .getByTestId('atlas-scene')
+    .getByText('Haven', { exact: true });
   await expect(label).toBeVisible();
   const box = await label.boundingBox();
   expect(box).not.toBeNull();
-  await page.mouse.click(box!.x - 8, box!.y + 9);
+  await page.mouse.click(box!.x - 22, box!.y + 9);
   await expect(page.getByRole('heading', { name: 'Haven' })).toBeFocused();
   await page
     .getByRole('region', { name: 'Haven' })
@@ -197,7 +199,7 @@ test('legacy URLs and stored planner data leave the atlas unchanged', async ({
   });
   await page.goto('/');
   await expect(
-    page.getByTestId('atlas-scene').getByText('Main world (approx.)'),
+    page.getByTestId('atlas-scene').getByText('Main world'),
   ).toBeVisible();
   const baseline = await page.locator('main').innerText();
   for (const url of [
@@ -207,7 +209,7 @@ test('legacy URLs and stored planner data leave the atlas unchanged', async ({
   ]) {
     await page.goto(url);
     await expect(
-      page.getByTestId('atlas-scene').getByText('Main world (approx.)'),
+      page.getByTestId('atlas-scene').getByText('Main world'),
     ).toBeVisible();
     expect(await page.locator('main').innerText()).toBe(baseline);
   }
@@ -222,7 +224,9 @@ test('declarations, inspection and camera browsing keep local context independen
   const index = page.getByRole('region', { name: 'Known places' });
   const canvas = page.getByLabel('Atlas camera', { exact: false });
   const centerOffset = async () => {
-    const label = page.getByText('Haven (approx.)', { exact: true });
+    const label = page
+      .getByTestId('atlas-scene')
+      .getByText('Haven', { exact: true });
     return label.evaluate((element) => ({
       x: parseFloat(element.style.left),
       y: parseFloat(element.style.top),
@@ -409,4 +413,199 @@ test('reports and conflicting evidence can be recorded and inspected without the
   await expect(
     evidence.getByText('A different Haven is at 20, 1, 0.'),
   ).toHaveCount(0);
+});
+
+test('overlay composition preserves camera state, picking and independent markers', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/e2e/atlas-shell-fixture/');
+  const scene = page.getByTestId('atlas-scene');
+  const canvas = page.getByLabel('Atlas camera', { exact: false });
+  const declared = page
+    .getByText('Declared location:', { exact: false })
+    .first();
+  const marker = scene.getByTestId('declared-marker');
+  const target = scene.getByTestId('selected-marker');
+  await expect(marker).toBeVisible();
+  await expect(target).toBeVisible();
+  await canvas.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('+');
+  const position = async () => {
+    const box = (await marker.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const label = scene.getByText('Haven', { exact: true });
+  const labelPosition = async () => {
+    const box = (await label.boundingBox())!;
+    return { x: box.x, y: box.y };
+  };
+  const withPanel = await position();
+  const labelWithPanel = await labelPosition();
+  const targetWithPanel = await target.boundingBox();
+  await page.getByRole('button', { name: 'Close inspector' }).click();
+  const withoutPanel = await position();
+  const labelWithoutPanel = await labelPosition();
+  const targetWithoutPanel = await target.boundingBox();
+  const panel = await page
+    .locator('#atlas-inspector')
+    .evaluate((element) => element.getBoundingClientRect().width);
+  // Closed panels measure zero; the shift must still be substantial and reversed on reopen.
+  expect(panel).toBe(0);
+  expect(withoutPanel.x - withPanel.x).toBeGreaterThan(100);
+  expect(withoutPanel.y).toBeCloseTo(withPanel.y, 1);
+  expect(labelWithoutPanel.x - withoutPanel.x).toBeCloseTo(
+    labelWithPanel.x - withPanel.x,
+    1,
+  );
+  expect(labelWithoutPanel.y - withoutPanel.y).toBeCloseTo(
+    labelWithPanel.y - withPanel.y,
+    1,
+  );
+  expect(targetWithoutPanel!.width).toBeCloseTo(targetWithPanel!.width, 1);
+  await openInspector(page);
+  const restored = await position();
+  expect(restored.x).toBeCloseTo(withPanel.x, 1);
+  expect(restored.y).toBeCloseTo(withPanel.y, 1);
+  await expect(declared).toContainText('Quay');
+  const box = (await label.boundingBox())!;
+  await page.mouse.click(box.x - 22, box.y + 9);
+  await expect(page.getByRole('heading', { name: 'Haven' })).toBeFocused();
+  await expect(declared).toContainText('Quay');
+  const selection = await target.boundingBox();
+  const location = await marker.boundingBox();
+  expect(
+    Math.abs(selection!.x - location!.x) + Math.abs(selection!.y - location!.y),
+  ).toBeGreaterThan(10);
+  await openChartControls(page);
+  await page.getByRole('button', { name: 'Focus selection' }).click();
+  const canvasAfterFocus = (await canvas.boundingBox())!;
+  const panelAfterFocus = (await page
+    .locator('#atlas-inspector')
+    .boundingBox())!;
+  const focusedSelection = (await target.boundingBox())!;
+  expect(focusedSelection.x + focusedSelection.width / 2).toBeCloseTo(
+    (canvasAfterFocus.x + panelAfterFocus.x) / 2,
+    0,
+  );
+  await openIndex(page);
+  await page
+    .getByRole('region', { name: 'Known places' })
+    .getByRole('button', { name: 'Lantern' })
+    .click();
+  await expect(target).toBeHidden();
+  await expect(marker).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Return to declared location' })
+    .click();
+  const canvasBox = (await canvas.boundingBox())!;
+  const panelBox = (await page.locator('#atlas-inspector').boundingBox())!;
+  const focusedMarker = await position();
+  await expect(target).toBeVisible();
+  const coincident = (await target.boundingBox())!;
+  expect(coincident.x + coincident.width / 2).toBeCloseTo(focusedMarker.x, 1);
+  expect(focusedMarker.x).toBeCloseTo((canvasBox.x + panelBox.x) / 2, 0);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(canvas).toBeVisible();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  const mobilePanel = await position();
+  await page.getByRole('button', { name: 'Close inspector' }).click();
+  const mobileFull = await position();
+  expect(mobileFull.y - mobilePanel.y).toBeGreaterThan(50);
+  await openInspector(page);
+  const mobileRestored = await position();
+  expect(mobileRestored.y).toBeCloseTo(mobilePanel.y, 1);
+  await expect(marker).toBeVisible();
+});
+
+test('both desktop panels contribute their measured footprint to chart composition', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/e2e/atlas-shell-fixture/');
+  const canvas = page.getByLabel('Atlas camera', { exact: false });
+  const scene = page.getByTestId('atlas-scene');
+  const marker = scene.getByTestId('declared-marker');
+  const label = scene.getByText('Haven', { exact: true });
+  await canvas.focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('+');
+  const measure = async () => {
+    const m = (await marker.boundingBox())!;
+    const l = (await label.boundingBox())!;
+    return {
+      x: m.x + m.width / 2,
+      y: m.y + m.height / 2,
+      relativeX: l.x - m.x,
+      relativeY: l.y - m.y,
+    };
+  };
+  const rightBox = (await page.locator('#atlas-inspector').boundingBox())!;
+  const chart = (await canvas.boundingBox())!;
+  const rightOnly = await measure();
+  await page.getByRole('button', { name: 'Close inspector' }).click();
+  const neither = await measure();
+  expect(rightOnly.x - neither.x).toBeCloseTo(
+    (rightBox.x - (chart.x + chart.width)) / 2,
+    0,
+  );
+  await openIndex(page);
+  const leftBox = (await page.locator('#atlas-index').boundingBox())!;
+  const leftOnly = await measure();
+  expect(leftOnly.x - neither.x).toBeCloseTo(
+    (leftBox.x + leftBox.width - chart.x) / 2,
+    0,
+  );
+  await openInspector(page);
+  const both = await measure();
+  expect(both.x - neither.x).toBeCloseTo(
+    (leftBox.x +
+      leftBox.width -
+      chart.x +
+      rightBox.x -
+      (chart.x + chart.width)) /
+      2,
+    0,
+  );
+  for (const state of [rightOnly, leftOnly, both]) {
+    expect(state.y).toBeCloseTo(neither.y, 1);
+    expect(state.relativeX).toBeCloseTo(neither.relativeX, 1);
+    expect(state.relativeY).toBeCloseTo(neither.relativeY, 1);
+  }
+  await page.getByRole('button', { name: 'Close known places' }).click();
+  const rightAgain = await measure();
+  expect(rightAgain.x).toBeCloseTo(rightOnly.x, 1);
+  await expect(
+    page.getByText('Declared location:', { exact: false }),
+  ).toContainText('Quay');
+});
+
+test('markers stay outside bodies as zoom changes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/e2e/atlas-shell-fixture/');
+  const canvas = page.getByLabel('Atlas camera', { exact: false });
+  const marker = page.getByTestId('declared-marker');
+  const target = page.getByTestId('selected-marker');
+  const initialMarker = (await marker.boundingBox())!;
+  const initialTarget = (await target.boundingBox())!;
+  await canvas.focus();
+  for (let i = 0; i < 12; i++) await page.keyboard.press('+');
+  await expect
+    .poll(async () => (await target.boundingBox())!.width)
+    .toBeGreaterThan(initialTarget.width + 10);
+  const zoomedMarker = (await marker.boundingBox())!;
+  const zoomedTarget = (await target.boundingBox())!;
+  expect(zoomedMarker.width).toBeGreaterThanOrEqual(initialMarker.width);
+  expect(zoomedMarker.width).toBeLessThan(24);
+  expect(zoomedMarker.y + zoomedMarker.height).toBeLessThan(zoomedTarget.y + 8);
+  for (let i = 0; i < 12; i++) await page.keyboard.press('-');
+  await expect
+    .poll(async () => (await target.boundingBox())!.width)
+    .toBeCloseTo(initialTarget.width, 0);
 });

@@ -83,7 +83,7 @@ export function createAtlasNavigation(
     gesture.cancel(event.pointerId);
   const reset = () => {
     camera.position.copy(initialPosition);
-    camera.zoom = 1;
+    camera.zoom = boundary.getFitZoom?.() ?? 1;
     camera.updateProjectionMatrix();
     controls.target.set(0, 0, 0);
     controls.update();

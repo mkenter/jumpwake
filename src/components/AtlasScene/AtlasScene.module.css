@@ -27,3 +27,31 @@
   font: 12px/18px sans-serif;
   text-shadow: 0 1px 3px #000;
 }
+
+/* Screen-space ornaments never participate in picking or scene bounds. */
+.currentMarker,
+.selectedMarker {
+  position: absolute;
+  pointer-events: none;
+}
+.currentMarker {
+  border: 2px solid #f4d48e;
+  background: #152c40;
+  transform: translate(-50%, -100%) rotate(45deg);
+  box-shadow: 0 0 0 1px #0b1721;
+}
+.selectedMarker {
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  background:
+    linear-gradient(#e9e2ce, #e9e2ce) left top / 9px 1px,
+    linear-gradient(#e9e2ce, #e9e2ce) left top / 1px 9px,
+    linear-gradient(#e9e2ce, #e9e2ce) right top / 9px 1px,
+    linear-gradient(#e9e2ce, #e9e2ce) right top / 1px 9px,
+    linear-gradient(#e9e2ce, #e9e2ce) left bottom / 9px 1px,
+    linear-gradient(#e9e2ce, #e9e2ce) left bottom / 1px 9px,
+    linear-gradient(#e9e2ce, #e9e2ce) right bottom / 9px 1px,
+    linear-gradient(#e9e2ce, #e9e2ce) right bottom / 1px 9px;
+  background-repeat: no-repeat;
+}

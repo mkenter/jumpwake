@@ -9,8 +9,8 @@ test('generated scene and survey use the same known system', async ({
     page.getByText('Declared location:', { exact: false }),
   ).toContainText('Main world');
   const scene = page.getByTestId('atlas-scene');
-  const star = scene.getByText('Primary star (approx.)', { exact: true });
-  const world = scene.getByText('Main world (approx.)', { exact: true });
+  const star = scene.getByText('Primary star', { exact: true });
+  const world = scene.getByText('Main world', { exact: true });
   await expect(star).toBeVisible();
   await expect(world).toBeVisible();
   await expect(scene.getByText('Main world orbits Primary star')).toHaveCount(
@@ -19,6 +19,7 @@ test('generated scene and survey use the same known system', async ({
   await expect(scene.getByText('Major secondary body (approx.)')).toHaveCount(
     0,
   );
+  await expect(scene.getByText('Major secondary body')).toHaveCount(0);
   const initial = await Promise.all(
     [star, world].map(async (label) => label.getAttribute('style')),
   );
@@ -28,7 +29,7 @@ test('generated scene and survey use the same known system', async ({
   ] as const) {
     const box = await label.boundingBox();
     expect(box).not.toBeNull();
-    await page.mouse.click(box!.x - 8, box!.y + 9);
+    await page.mouse.click(box!.x - 22, box!.y + 9);
     await expect(
       page.getByRole('heading', { name, exact: true }),
     ).toBeFocused();
@@ -59,7 +60,7 @@ test('generated scene and survey use the same known system', async ({
   ).toBeDisabled();
   await openChartControls(page);
   await page.getByRole('button', { name: 'View wider atlas' }).click();
-  await expect(scene.getByText('Major secondary body (approx.)')).toBeVisible();
+  await expect(scene.getByText('Major secondary body')).toBeVisible();
   await openIndex(page);
   await page
     .getByRole('region', { name: 'Known places' })
@@ -107,8 +108,8 @@ test('a no-starport opening retains a usable map and survey', async ({
   });
   await page.goto('/');
   const scene = page.getByTestId('atlas-scene');
-  await expect(scene.getByText('Primary star (approx.)')).toBeVisible();
-  await expect(scene.getByText('Main world (approx.)')).toBeVisible();
+  await expect(scene.getByText('Primary star')).toBeVisible();
+  await expect(scene.getByText('Main world')).toBeVisible();
   await expect(
     page.getByLabel('Starport: established, Class X — no starport'),
   ).toBeVisible();
