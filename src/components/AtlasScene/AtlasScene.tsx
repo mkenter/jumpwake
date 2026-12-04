@@ -128,12 +128,9 @@ export function AtlasScene({
             : body.precision === 'approximate'
               ? 0x9baeb8
               : 0x80d7d0;
+        const radius = body.kind.toLowerCase() === 'star' ? 0.38 : 0.27;
         const mesh = new THREE.Mesh(
-          new THREE.SphereGeometry(
-            body.kind.toLowerCase() === 'star' ? 0.38 : 0.27,
-            20,
-            12,
-          ),
+          new THREE.SphereGeometry(radius, 20, 12),
           new THREE.MeshBasicMaterial({
             color,
             wireframe: body.precision === 'approximate',
@@ -142,6 +139,7 @@ export function AtlasScene({
         mesh.position.set(...body.position);
         mesh.userData.knowledgeId = body.id;
         scene.add(mesh);
+        mesh.userData.radius = radius;
         pickables.set(body.id, mesh);
         const label = document.createElement('span');
         label.className = styles.label!;
@@ -234,7 +232,18 @@ export function AtlasScene({
             const point = body.position.clone().project(activeCamera);
             marker.style.display = point.z >= -1 && point.z <= 1 ? '' : 'none';
             marker.style.left = `${((point.x + 1) * width) / 2}px`;
-            marker.style.top = `${((1 - point.y) * height) / 2}px`;
+            const radius =
+              (body.userData.radius * height * activeCamera.zoom) /
+              (activeCamera.top - activeCamera.bottom);
+            const y = ((1 - point.y) * height) / 2;
+            if (marker === selectedMarker) {
+              const size = Math.max(36, radius * 2 + 16);
+              marker.style.width = `${size}px`;
+              marker.style.height = `${size}px`;
+              marker.style.top = `${y}px`;
+            } else {
+              marker.style.top = `${y - radius - 8}px`;
+            }
           }
           const occupied: {
             left: number;

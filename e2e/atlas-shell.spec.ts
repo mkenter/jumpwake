@@ -585,3 +585,28 @@ test('both desktop panels contribute their measured footprint to chart compositi
     page.getByText('Declared location:', { exact: false }),
   ).toContainText('Quay');
 });
+
+test('markers stay outside bodies as zoom changes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/e2e/atlas-shell-fixture/');
+  const canvas = page.getByLabel('Atlas camera', { exact: false });
+  const marker = page.getByTestId('declared-marker');
+  const target = page.getByTestId('selected-marker');
+  const initialMarker = (await marker.boundingBox())!;
+  const initialTarget = (await target.boundingBox())!;
+  await canvas.focus();
+  for (let i = 0; i < 12; i++) await page.keyboard.press('+');
+  await expect
+    .poll(async () => (await target.boundingBox())!.width)
+    .toBeGreaterThan(initialTarget.width + 10);
+  const zoomedMarker = (await marker.boundingBox())!;
+  const zoomedTarget = (await target.boundingBox())!;
+  expect(zoomedMarker.width).toBeCloseTo(initialMarker.width, 1);
+  expect(zoomedMarker.y + zoomedMarker.height).toBeLessThan(
+    zoomedTarget.y + zoomedTarget.height / 2,
+  );
+  for (let i = 0; i < 12; i++) await page.keyboard.press('-');
+  await expect
+    .poll(async () => (await target.boundingBox())!.width)
+    .toBeCloseTo(initialTarget.width, 0);
+});
