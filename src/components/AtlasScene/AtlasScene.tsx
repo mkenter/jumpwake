@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import type { AtlasView, KnowledgeId } from '../../engine/atlas';
 import { frameAtlas, layoutAtlas } from './layout';
-import { compositionOffset } from './composition';
+import { composition } from './composition';
 import styles from './AtlasScene.module.css';
 
 /** The controls layer may manipulate the camera and call render without changing knowledge. */
@@ -23,7 +23,8 @@ export interface AtlasSceneProps {
   onFailure?: (error: Error) => void;
   selected?: KnowledgeId | null;
   declared?: KnowledgeId | null;
-  overlay?: 'index' | 'inspector' | null;
+  indexOpen?: boolean;
+  inspectorOpen?: boolean;
 }
 
 function disposeScene(scene: THREE.Scene) {
@@ -44,15 +45,16 @@ export function AtlasScene({
   onFailure,
   selected,
   declared,
-  overlay,
+  indexOpen,
+  inspectorOpen,
 }: AtlasSceneProps) {
   const host = useRef<HTMLDivElement>(null);
-  const display = useRef({ selected, declared, overlay });
+  const display = useRef({ selected, declared, indexOpen, inspectorOpen });
   const refresh = useRef<(() => void) | null>(null);
   useEffect(() => {
-    display.current = { selected, declared, overlay };
+    display.current = { selected, declared, indexOpen, inspectorOpen };
     refresh.current?.();
-  }, [selected, declared, overlay]);
+  }, [selected, declared, indexOpen, inspectorOpen]);
   const callbacks = useRef({ onReady, onFailure });
   useEffect(() => {
     callbacks.current = { onReady, onFailure };
@@ -173,6 +175,21 @@ export function AtlasScene({
       selectedMarker.className = styles.selectedMarker!;
       selectedMarker.dataset.testid = 'selected-marker';
       labels.append(currentMarker, selectedMarker);
+      const measureComposition = () => {
+        const panels = [
+          ['index', display.current.indexOpen],
+          ['inspector', display.current.inspectorOpen],
+        ] as const;
+        const rectangles = panels.flatMap(([name, open]) => {
+          const panel = open
+            ? element
+                .closest('main')
+                ?.querySelector<HTMLElement>(`#atlas-${name}`)
+            : null;
+          return panel && !panel.hidden ? [panel.getBoundingClientRect()] : [];
+        });
+        return composition(element.getBoundingClientRect(), rectangles);
+      };
       const activeRenderer = renderer;
       const render = () => {
         if (failed || disposed) return;
@@ -190,19 +207,7 @@ export function AtlasScene({
           const height = element.clientHeight;
           if (!width || !height) return;
           const frame = frameAtlas(layout.radius, width / height);
-          const overlayElement = display.current.overlay
-            ? element
-                .closest('main')
-                ?.querySelector<HTMLElement>(
-                  `#atlas-${display.current.overlay}`,
-                )
-            : null;
-          const offset = compositionOffset(
-            element.getBoundingClientRect(),
-            overlayElement && !overlayElement.hidden
-              ? overlayElement.getBoundingClientRect()
-              : null,
-          );
+          const offset = measureComposition();
           const dx =
             (offset.x * (frame.right - frame.left)) / width / activeCamera.zoom;
           const dy =
@@ -310,29 +315,7 @@ export function AtlasScene({
         defaultCameraPosition,
         render,
         reportFailure: report,
-        getFitZoom: () => {
-          const rect = element.getBoundingClientRect();
-          if (!rect.width || !rect.height) return 1;
-          const panel = display.current.overlay
-            ? element
-                .closest('main')
-                ?.querySelector<HTMLElement>(
-                  `#atlas-${display.current.overlay}`,
-                )
-            : null;
-          const offset = compositionOffset(
-            rect,
-            panel && !panel.hidden ? panel.getBoundingClientRect() : null,
-          );
-          return Math.max(
-            0.25,
-            Math.min(
-              1,
-              1 - (2 * Math.abs(offset.x)) / rect.width,
-              1 - (2 * Math.abs(offset.y)) / rect.height,
-            ),
-          );
-        },
+        getFitZoom: () => Math.max(0.25, measureComposition().fit),
       };
       refresh.current = resize;
       observer = new ResizeObserver(resize);

@@ -13,7 +13,8 @@ export interface AtlasNavigatorProps {
   onSelect: (id: KnowledgeId) => void;
   selected?: KnowledgeId | null;
   declared?: KnowledgeId | null;
-  overlay?: 'index' | 'inspector' | null;
+  indexOpen?: boolean;
+  inspectorOpen?: boolean;
   onFailure?: (error: Error) => void;
   onReady?: (
     navigation: AtlasNavigation | null,
@@ -26,7 +27,8 @@ export function AtlasNavigator({
   view,
   selected = null,
   declared = null,
-  overlay = null,
+  indexOpen = false,
+  inspectorOpen = false,
   onSelect,
   onFailure,
   onReady,
@@ -61,7 +63,8 @@ export function AtlasNavigator({
       view={view}
       selected={selected}
       declared={declared}
-      overlay={overlay}
+      indexOpen={indexOpen}
+      inspectorOpen={inspectorOpen}
       onReady={sceneReady}
       onFailure={failure}
     />

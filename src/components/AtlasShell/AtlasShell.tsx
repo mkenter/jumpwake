@@ -100,6 +100,14 @@ export function AtlasShell({
   const [query, setQuery] = useState('');
   const [indexOpen, setIndexOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(true);
+  useEffect(() => {
+    const resolveOverlap = () => {
+      if (window.innerWidth <= 700 && indexOpen) setInspectorOpen(false);
+    };
+    resolveOverlap();
+    window.addEventListener('resize', resolveOverlap);
+    return () => window.removeEventListener('resize', resolveOverlap);
+  }, [indexOpen]);
   const indexButton = useRef<HTMLButtonElement>(null);
   const inspectorButton = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -268,7 +276,8 @@ export function AtlasShell({
               view={view}
               selected={selected}
               declared={declared}
-              overlay={indexOpen ? 'index' : inspectorOpen ? 'inspector' : null}
+              indexOpen={indexOpen}
+              inspectorOpen={inspectorOpen}
               onSelect={select}
               onFailure={() => setFailed(true)}
               onReady={(controller) => {
@@ -302,7 +311,7 @@ export function AtlasShell({
                 setIndexOpen(false);
               } else {
                 setIndexOpen(true);
-                setInspectorOpen(false);
+                if (window.innerWidth <= 700) setInspectorOpen(false);
               }
             }}
           >
@@ -316,7 +325,8 @@ export function AtlasShell({
             aria-label="Inspect selection"
             title="Inspect selection"
             onClick={() => {
-              setIndexOpen(false);
+              if (!inspectorOpen && window.innerWidth <= 700)
+                setIndexOpen(false);
               setInspectorOpen(!inspectorOpen);
               if (!inspectorOpen) {
                 focusInspector.current = true;

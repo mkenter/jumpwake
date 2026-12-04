@@ -523,3 +523,65 @@ test('overlay composition preserves camera state, picking and independent marker
   expect(mobileRestored.y).toBeCloseTo(mobilePanel.y, 1);
   await expect(marker).toBeVisible();
 });
+
+test('both desktop panels contribute their measured footprint to chart composition', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/e2e/atlas-shell-fixture/');
+  const canvas = page.getByLabel('Atlas camera', { exact: false });
+  const scene = page.getByTestId('atlas-scene');
+  const marker = scene.getByTestId('declared-marker');
+  const label = scene.getByText('Haven', { exact: true });
+  await canvas.focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('+');
+  const measure = async () => {
+    const m = (await marker.boundingBox())!;
+    const l = (await label.boundingBox())!;
+    return {
+      x: m.x + m.width / 2,
+      y: m.y + m.height / 2,
+      relativeX: l.x - m.x,
+      relativeY: l.y - m.y,
+    };
+  };
+  const rightBox = (await page.locator('#atlas-inspector').boundingBox())!;
+  const chart = (await canvas.boundingBox())!;
+  const rightOnly = await measure();
+  await page.getByRole('button', { name: 'Close inspector' }).click();
+  const neither = await measure();
+  expect(rightOnly.x - neither.x).toBeCloseTo(
+    (rightBox.x - (chart.x + chart.width)) / 2,
+    0,
+  );
+  await openIndex(page);
+  const leftBox = (await page.locator('#atlas-index').boundingBox())!;
+  const leftOnly = await measure();
+  expect(leftOnly.x - neither.x).toBeCloseTo(
+    (leftBox.x + leftBox.width - chart.x) / 2,
+    0,
+  );
+  await openInspector(page);
+  const both = await measure();
+  expect(both.x - neither.x).toBeCloseTo(
+    (leftBox.x +
+      leftBox.width -
+      chart.x +
+      rightBox.x -
+      (chart.x + chart.width)) /
+      2,
+    0,
+  );
+  for (const state of [rightOnly, leftOnly, both]) {
+    expect(state.y).toBeCloseTo(neither.y, 1);
+    expect(state.relativeX).toBeCloseTo(neither.relativeX, 1);
+    expect(state.relativeY).toBeCloseTo(neither.relativeY, 1);
+  }
+  await page.getByRole('button', { name: 'Close known places' }).click();
+  const rightAgain = await measure();
+  expect(rightAgain.x).toBeCloseTo(rightOnly.x, 1);
+  await expect(
+    page.getByText('Declared location:', { exact: false }),
+  ).toContainText('Quay');
+});

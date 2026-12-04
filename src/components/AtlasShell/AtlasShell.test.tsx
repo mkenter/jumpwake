@@ -59,9 +59,8 @@ describe('AtlasShell', () => {
     expect(inspectorButton).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(indexButton);
     expect(screen.getByLabelText('Search the index')).toHaveFocus();
-    expect(
-      screen.queryByRole('heading', { name: 'Quay' }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Quay' })).toBeInTheDocument();
+    expect(inspectorButton).toHaveAttribute('aria-expanded', 'true');
     fireEvent.keyDown(screen.getByLabelText('Search the index'), {
       key: 'Escape',
     });
