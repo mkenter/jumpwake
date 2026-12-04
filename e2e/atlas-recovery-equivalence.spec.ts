@@ -6,10 +6,20 @@ import type { AtlasSnapshot } from '../src/engine/snapshot';
 // Both snapshots contain exactly the same player knowledge and eligible offer.
 // The second has different materialized facts, including a distant hidden body.
 function snapshots(): [AtlasSnapshot, AtlasSnapshot] {
-  const seed = Array.from({ length: 100 }, (_, i) => String(i)).find((value) =>
-    createGeneratedAtlas(value).system.places.some(
-      (place) => place.kind === 'moon',
-    ),
+  const seed = Array.from({ length: 100 }, (_, i) => String(i)).find(
+    (value) => {
+      const system = createGeneratedAtlas(value).system;
+      return (
+        system.places.some((place) => place.kind === 'moon') &&
+        system.places.length < 19 &&
+        system.relationships.filter(
+          (relation) =>
+            relation.to === system.mainWorld &&
+            system.places.find((place) => place.id === relation.from)?.kind ===
+              'moon',
+        ).length < 2
+      );
+    },
   )!;
   const { system, knowledge, context } = createGeneratedAtlas(seed);
   const profileFields = new Set([
@@ -48,6 +58,7 @@ function snapshots(): [AtlasSnapshot, AtlasSnapshot] {
     },
   };
   const second = structuredClone(first);
+  const secret = 'secret-body' as typeof system.mainWorld;
   second.system = {
     ...second.system,
     profile: {
@@ -64,10 +75,17 @@ function snapshots(): [AtlasSnapshot, AtlasSnapshot] {
         gasGiant: second.system.profile.characteristics.gasGiant,
       },
     },
-    places: second.system.places.map((place) => ({
-      ...place,
-      position: [999, -500, 250] as const,
-    })),
+    places: [
+      ...second.system.places.map((place) => ({
+        ...place,
+        position: [999, -500, 250] as const,
+      })),
+      { id: secret, kind: 'moon', position: [999, -500, 250] },
+    ],
+    relationships: [
+      ...second.system.relationships,
+      { from: secret, to: system.mainWorld, kind: 'orbits' },
+    ],
   };
   return [first, second];
 }

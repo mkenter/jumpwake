@@ -15,6 +15,17 @@ describe('generated opening', () => {
     let discovered = false;
     for (let i = 0; i < 200; i++) {
       const { system, knowledge, context } = createGeneratedAtlas(String(i));
+      for (const [field, value] of Object.entries(
+        system.profile.characteristics,
+      )) {
+        expect(
+          knowledge.claims.find(
+            (claim) =>
+              claim.subject === context.initialLocation &&
+              claim.field === field,
+          ),
+        ).toMatchObject({ value, evidence: ['public-survey'] });
+      }
       const major = system.places.filter(({ kind }) => kind !== 'moon');
       const moons = system.places.filter(({ kind }) => kind === 'moon');
       sparse ||= system.places.length === 2;
