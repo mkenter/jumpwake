@@ -114,14 +114,20 @@ export function layoutAtlas(view: AtlasView): SceneLayout {
     const reports = relations.filter((r) => r.from === from);
     if (reports.some((r) => r.id && disputed.has(r.id))) continue;
     // Cycles cannot establish a hierarchy.
-    const visited = new Set<KnowledgeId>([from]);
-    let ancestor: KnowledgeId | undefined = to;
-    while (ancestor && !visited.has(ancestor)) {
+    const visited = new Set<KnowledgeId>();
+    const pending = [to];
+    let cyclic = false;
+    while (pending.length) {
+      const ancestor = pending.pop()!;
+      if (ancestor === from) {
+        cyclic = true;
+        break;
+      }
+      if (visited.has(ancestor)) continue;
       visited.add(ancestor);
-      const next = parents.get(ancestor);
-      ancestor = next?.size === 1 ? [...next][0] : undefined;
+      pending.push(...(parents.get(ancestor) ?? []));
     }
-    if (ancestor) continue;
+    if (cyclic) continue;
     const child = byId.get(from);
     const parent = byId.get(to);
     if (!child || !parent) continue;
@@ -138,7 +144,7 @@ export function layoutAtlas(view: AtlasView): SceneLayout {
         ? [-delta[2] / horizontal, 0, delta[0] / horizontal]
         : [1, 0, 0];
     const points = Array.from({ length: 49 }, (_, i) => {
-      const angle = (((i / 48) * 2 - 1) * Math.PI) / 3;
+      const angle = (i / 48) * 2 * Math.PI;
       return parent.position.map(
         (n, axis) =>
           n +

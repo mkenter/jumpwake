@@ -110,8 +110,18 @@ describe('atlas scene layout', () => {
     );
     const orbit = layoutAtlas(withMoon).orbits[0]!;
     expect([orbit.from, orbit.to]).toEqual(['moon', 'world']);
-    expect(orbit.points[24]).toEqual(
+    expect(orbit.points[0]).toEqual(
       layoutAtlas(withMoon).bodies.find((b) => b.id === 'moon')!.position,
+    );
+    const parent = layoutAtlas(withMoon).bodies.find(
+      (b) => b.id === 'world',
+    )!.position;
+    const distance = (point: readonly number[]) =>
+      Math.hypot(...point.map((n, i) => n - parent[i]!));
+    for (const point of orbit.points)
+      expect(distance(point)).toBeCloseTo(distance(orbit.points[0]!));
+    orbit.points[0]!.forEach((n, i) =>
+      expect(orbit.points[48]![i]).toBeCloseTo(n),
     );
   });
   it('omits ambiguous, corrected, cyclic, coincident and non-orbital relationships', () => {
@@ -155,6 +165,16 @@ describe('atlas scene layout', () => {
         relationships: [
           ...base.relationships,
           { ...relation, id: 'r2', from: known('star'), to: known('world') },
+        ],
+      }).orbits,
+    ).toHaveLength(0);
+    expect(
+      layoutAtlas({
+        ...base,
+        relationships: [
+          relation,
+          { ...relation, id: 'r2', from: known('star'), to: known('world') },
+          { ...relation, id: 'r3', from: known('star'), to: known('moon') },
         ],
       }).orbits,
     ).toHaveLength(0);
