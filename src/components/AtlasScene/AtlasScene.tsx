@@ -430,14 +430,10 @@ export function AtlasScene({
             const x = chart.left + ((point.x + 1) * width) / 2;
             const y = chart.top + ((1 - point.y) * height) / 2;
             const radius = parseFloat(selectedMarker.style.width) / 2;
-            const obstacles = occupied.map((box) => ({
-              left: box.left + chart.left,
-              right: box.right + chart.left,
-              top: box.top + chart.top,
-              bottom: box.bottom + chart.top,
-            }));
-            if (index && !index.hidden)
-              obstacles.push(index.getBoundingClientRect());
+            // Labels remain subject to label-to-label collision handling above,
+            // but do not suppress the connection to the inspector.
+            const obstacles =
+              index && !index.hidden ? [index.getBoundingClientRect()] : [];
             d = leaderPath(
               chart,
               panel.getBoundingClientRect(),
