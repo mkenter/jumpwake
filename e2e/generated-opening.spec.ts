@@ -13,7 +13,9 @@ test('generated scene and survey use the same known system', async ({
   const world = scene.getByText('Main world (approx.)', { exact: true });
   await expect(star).toBeVisible();
   await expect(world).toBeVisible();
-  await expect(scene.getByText('Main world orbits Primary star')).toBeVisible();
+  await expect(scene.getByText('Main world orbits Primary star')).toHaveCount(
+    0,
+  );
   await expect(scene.getByText('Major secondary body (approx.)')).toHaveCount(
     0,
   );

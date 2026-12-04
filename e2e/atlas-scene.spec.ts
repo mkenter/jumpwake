@@ -24,6 +24,13 @@ test('renders known geometry with WebGL, resizes and disposes', async ({
     camera: number[];
     bodies: string[];
     lines: number;
+    guideDepths: number[];
+    guidePoints: {
+      position: number[];
+      projected: number[];
+      x: number;
+      y: number;
+    }[];
     calls: number;
     width: number;
     height: number;
@@ -35,14 +42,42 @@ test('renders known geometry with WebGL, resizes and disposes', async ({
   const initial = await inspect();
   expect(initial.bodies).toEqual(['star', 'world', 'moon', 'station']);
   expect(initial.lines).toBe(1);
+  expect(initial.guideDepths).toHaveLength(49);
+  const first = initial.guidePoints[0]!;
+  const last = initial.guidePoints[48]!;
+  first.position.forEach((coordinate, i) =>
+    expect(last.position[i]).toBeCloseTo(coordinate),
+  );
+  for (const point of initial.guidePoints)
+    for (const coordinate of point.projected)
+      expect(Math.abs(coordinate)).toBeLessThan(1);
+  // A guide segment away from the bodies must not act as a selection target.
+  const guide = initial.guidePoints[12]!;
+  await page.mouse.click(guide.x, guide.y);
+  await expect(page.getByTestId('selection')).toHaveText('none');
+  for (const depth of initial.guideDepths)
+    expect(Math.abs(depth)).toBeLessThan(1);
+  await expect(page.getByText('Lantern orbits Haven')).toHaveCount(0);
   expect(initial.calls).toBeGreaterThan(0);
   expect(initial.nontransparent).toBeGreaterThan(0);
   expect(initial.error).toBe(0);
   await page.evaluate('window.atlasTest.moveCamera()');
+  const rotated = await inspect();
+  expect(rotated.guidePoints[12]!.projected).not.toEqual(guide.projected);
+  for (const point of rotated.guidePoints)
+    for (const coordinate of point.projected)
+      expect(Math.abs(coordinate)).toBeLessThan(1);
   const movedDepths = await page.evaluate<number[]>(
     'window.atlasTest.inspect().depths',
   );
   expect(movedDepths.length).toBe(4);
+  for (const depth of (await inspect()).guideDepths)
+    expect(Math.abs(depth)).toBeLessThan(1);
+  const moon = await page.evaluate<{ x: number; y: number }>(
+    "window.atlasTest.screenPoint('moon')",
+  );
+  await page.mouse.click(moon.x, moon.y);
+  await expect(page.getByTestId('selection')).toHaveText('moon');
   for (const depth of movedDepths) expect(Math.abs(depth)).toBeLessThan(1);
   await page.getByRole('button', { name: 'Resize' }).click();
   await expect

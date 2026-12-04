@@ -14,7 +14,7 @@ export interface SceneBody {
 }
 export interface SceneLayout {
   bodies: SceneBody[];
-  links: { from: KnowledgeId; to: KnowledgeId; kind: string }[];
+  orbits: { from: KnowledgeId; to: KnowledgeId; points: Position[] }[];
   radius: number;
 }
 
@@ -90,15 +90,78 @@ export function layoutAtlas(view: AtlasView): SceneLayout {
   bodies.sort(
     (a, b) => priority(a.kind) - priority(b.kind) || a.id.localeCompare(b.id),
   );
-  const placed = new Set(bodies.map((b) => b.id));
-  const links = view.relationships
-    .filter((r) => placed.has(r.from) && placed.has(r.to))
-    .map(({ from, to, kind }) => ({ from, to, kind }));
+  const byId = new Map(bodies.map((body) => [body.id, body]));
+  // Multiple reported parents or corrected relationships are disputed, even if
+  // one endpoint is unplaced. Never infer a preferred parent from visibility.
+  const relations = view.relationships.filter((r) => r.kind === 'orbits');
+  const disputed = new Set(
+    view.evidenceLinks.flatMap((link) =>
+      link.kind === 'correction' && link.targetType === 'relationship'
+        ? [link.from, link.to]
+        : [],
+    ),
+  );
+  const parents = new Map<KnowledgeId, Set<KnowledgeId>>();
+  for (const relation of relations) {
+    const targets = parents.get(relation.from) ?? new Set<KnowledgeId>();
+    targets.add(relation.to);
+    parents.set(relation.from, targets);
+  }
+  const orbits: SceneLayout['orbits'] = [];
+  for (const [from, targets] of parents) {
+    if (targets.size !== 1) continue;
+    const to = [...targets][0]!;
+    const reports = relations.filter((r) => r.from === from);
+    if (reports.some((r) => r.id && disputed.has(r.id))) continue;
+    // Cycles cannot establish a hierarchy.
+    const visited = new Set<KnowledgeId>();
+    const active = new Set<KnowledgeId>();
+    const cyclic = (node: KnowledgeId): boolean => {
+      if (active.has(node)) return true;
+      if (visited.has(node)) return false;
+      active.add(node);
+      for (const parent of parents.get(node) ?? []) {
+        if (cyclic(parent)) return true;
+      }
+      active.delete(node);
+      visited.add(node);
+      return false;
+    };
+    if (cyclic(from)) continue;
+    const child = byId.get(from);
+    const parent = byId.get(to);
+    if (!child || !parent) continue;
+    const delta = child.position.map(
+      (n, i) => n - parent.position[i]!,
+    ) as unknown as Position;
+    const distance = Math.hypot(...delta);
+    if (distance < 1e-6) continue;
+    // The plane is a cartographic convention, not a measured inclination.
+    // Choose a stable perpendicular in the horizontal plane when possible.
+    const horizontal = Math.hypot(delta[0], delta[2]);
+    const tangent: Position =
+      horizontal > 1e-6
+        ? [-delta[2] / horizontal, 0, delta[0] / horizontal]
+        : [1, 0, 0];
+    const points = Array.from({ length: 49 }, (_, i) => {
+      const angle = (i / 48) * 2 * Math.PI;
+      return parent.position.map(
+        (n, axis) =>
+          n +
+          delta[axis]! * Math.cos(angle) +
+          tangent[axis]! * distance * Math.sin(angle),
+      ) as unknown as Position;
+    });
+    orbits.push({ from, to, points });
+  }
   const radius = Math.max(
     1,
     ...bodies.map((b) => Math.hypot(...b.position) + 0.5),
+    ...orbits.flatMap((orbit) =>
+      orbit.points.map((point) => Math.hypot(...point) + 0.05),
+    ),
   );
-  return { bodies, links, radius };
+  return { bodies, orbits, radius };
 }
 
 export function priority(kind: string): number {

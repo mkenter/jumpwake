@@ -161,7 +161,7 @@ describe('generated opening', () => {
         star!.id,
         world!.id,
       ]);
-      expect(initialLayout.links).toHaveLength(1);
+      expect(initialLayout.orbits).toHaveLength(1);
       const offer = eligibleLocalSources(state, context.disclosures!)[0]!;
       const request = { ...offer, location: state.location };
       const next = applyLocalDisclosure(state, context.disclosures!, request);

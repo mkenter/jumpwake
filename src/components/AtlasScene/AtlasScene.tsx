@@ -131,40 +131,19 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
         labels.append(label);
         labelEntries.push({ body: mesh, label });
       }
-      for (const link of layout.links) {
-        const from = pickables.get(link.from);
-        const to = pickables.get(link.to);
-        if (from && to) {
-          scene.add(
-            new THREE.Line(
-              new THREE.BufferGeometry().setFromPoints([
-                from.position,
-                to.position,
-              ]),
-              new THREE.LineBasicMaterial({
-                color: 0x718995,
-                transparent: true,
-                opacity: 0.65,
-              }),
-            ),
-          );
-          const midpoint = new THREE.Object3D();
-          midpoint.position
-            .copy(from.position)
-            .add(to.position)
-            .multiplyScalar(0.5);
-          const label = document.createElement('span');
-          label.className = styles.label!;
-          const fromName =
-            layout.bodies.find((body) => body.id === link.from)?.name ??
-            'Unknown';
-          const toName =
-            layout.bodies.find((body) => body.id === link.to)?.name ??
-            'Unknown';
-          label.textContent = `${fromName} ${link.kind} ${toName}`;
-          labels.append(label);
-          labelEntries.push({ body: midpoint, label });
-        }
+      for (const orbit of layout.orbits) {
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(
+            orbit.points.map((point) => new THREE.Vector3(...point)),
+          ),
+          new THREE.LineBasicMaterial({
+            color: 0xb69b6a,
+            transparent: true,
+            opacity: 0.45,
+            depthWrite: false,
+          }),
+        );
+        scene.add(line);
       }
       const activeRenderer = renderer;
       const render = () => {
