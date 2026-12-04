@@ -1,5 +1,31 @@
 import type { Rect } from './composition';
 
+function intersectsSegment(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  rect: Rect,
+) {
+  let min = 0;
+  let max = 1;
+  for (const [origin, delta, low, high] of [
+    [x1, x2 - x1, rect.left, rect.right],
+    [y1, y2 - y1, rect.top, rect.bottom],
+  ] as const) {
+    if (delta === 0) {
+      if (origin < low || origin > high) return false;
+    } else {
+      const a = (low - origin) / delta;
+      const b = (high - origin) / delta;
+      min = Math.max(min, Math.min(a, b));
+      max = Math.min(max, Math.max(a, b));
+      if (min > max) return false;
+    }
+  }
+  return true;
+}
+
 /** Screen-space annotation, absent whenever a clear connection cannot be made. */
 export function leaderPath(
   chart: Rect,
@@ -40,19 +66,11 @@ export function leaderPath(
     return null;
   const elbowX = Math.min(startX + 24, endX - 8);
   const startY = y - radius;
-  const bounds = {
-    left: startX,
-    right: endX,
-    top: Math.min(startY, endY),
-    bottom: Math.max(startY, endY),
-  };
   if (
     obstacles.some(
       (o) =>
-        bounds.left < o.right &&
-        bounds.right > o.left &&
-        bounds.top <= o.bottom &&
-        bounds.bottom >= o.top,
+        intersectsSegment(startX, startY, elbowX, endY, o) ||
+        intersectsSegment(elbowX, endY, endX, endY, o),
     )
   )
     return null;
