@@ -43,7 +43,7 @@ test('renders known geometry with WebGL, resizes and disposes', async ({
   const initial = await inspect();
   expect(initial.bodies).toEqual(['star', 'world', 'moon', 'station']);
   expect(initial.lines).toBe(1);
-  expect(initial.dust).toHaveLength(180);
+  expect(initial.dust).toHaveLength(320);
   await page.evaluate('window.atlasTest.showDust(false)');
   const withoutDust = await inspect();
   expect(initial.calls - withoutDust.calls).toBe(1);

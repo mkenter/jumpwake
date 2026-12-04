@@ -125,13 +125,13 @@ export function AtlasScene({
       const pickables = new Map<KnowledgeId, THREE.Object3D>();
       // Fixed decorative marks carry no atlas data and are never pickable.
       const dustPositions: number[] = [];
-      for (let i = 0; i < 180; i++) {
+      for (let i = 0; i < 320; i++) {
         const coordinate = (n: number) =>
           (Math.sin(n * 127.1) * 43758.5453) % 1;
         dustPositions.push(
-          coordinate(i * 3 + 1) * layout.radius * 2.5,
-          coordinate(i * 3 + 2) * layout.radius * 2.5,
-          coordinate(i * 3 + 3) * layout.radius * 2.5,
+          coordinate(i * 3 + 1) * layout.radius * 1.8,
+          coordinate(i * 3 + 2) * layout.radius * 1.8,
+          coordinate(i * 3 + 3) * layout.radius * 1.8,
         );
       }
       const dustGeometry = new THREE.BufferGeometry();
@@ -143,10 +143,10 @@ export function AtlasScene({
         dustGeometry,
         new THREE.PointsMaterial({
           color: 0xdec99c,
-          size: 1.5,
+          size: 3,
           sizeAttenuation: false,
           transparent: true,
-          opacity: 0.22,
+          opacity: 0.65,
           depthWrite: false,
         }),
       );
