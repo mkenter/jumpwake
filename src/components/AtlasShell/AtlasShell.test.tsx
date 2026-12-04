@@ -204,6 +204,45 @@ describe('AtlasShell', () => {
     expect(screen.getByRole('heading', { name: 'Haven' })).toHaveFocus();
     expect(screen.getByText(/Declared location:/)).toHaveTextContent('Quay');
   });
+  it('keeps relationship kinds and directions separate when headings collide', () => {
+    const base = STARTER_KNOWLEDGE.relationships[0]!;
+    const knowledge = {
+      ...STARTER_KNOWLEDGE,
+      relationships: [
+        { ...base, id: 'incoming-kin', kind: 'kin' },
+        {
+          ...base,
+          id: 'outgoing-kin',
+          from: base.to,
+          to: base.from,
+          kind: 'kin (incoming)',
+        },
+        {
+          ...base,
+          id: 'outgoing-orbits',
+          from: base.to,
+          to: base.from,
+          kind: 'orbits',
+        },
+        {
+          ...base,
+          id: 'outgoing-capital',
+          from: base.to,
+          to: base.from,
+          kind: 'Orbits',
+        },
+      ],
+    };
+    render(<AtlasShell knowledge={knowledge} context={STARTER_CONTEXT} />);
+    fireEvent.click(screen.getByText('Pick world'));
+    const inspector = screen.getByRole('region', { name: 'Haven' });
+    expect(
+      within(inspector).getAllByRole('region', { name: 'kin (incoming)' }),
+    ).toHaveLength(2);
+    expect(
+      within(inspector).getAllByRole('region', { name: 'Orbits' }),
+    ).toHaveLength(2);
+  });
   it('keeps selection and search usable after graphics failure', () => {
     render(
       <AtlasShell knowledge={STARTER_KNOWLEDGE} context={STARTER_CONTEXT} />,

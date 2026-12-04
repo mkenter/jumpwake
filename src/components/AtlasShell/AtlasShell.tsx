@@ -155,7 +155,10 @@ export function AtlasShell({
     else navigation.current?.reset();
     heading.current?.focus();
   }, [view, disclosureState]);
-  const relatedGroups = new Map<string, AtlasView['subjects'][number][]>();
+  const relatedGroups = new Map<
+    string,
+    { heading: string; subjects: AtlasView['subjects'][number][] }
+  >();
   if (current) {
     for (const relation of view.relationships) {
       if (relation.from !== current.id && relation.to !== current.id) continue;
@@ -172,9 +175,11 @@ export function AtlasShell({
           : outgoing
             ? relation.kind
             : `${relation.kind} (incoming)`;
-      const items = relatedGroups.get(group) ?? [];
-      if (!items.some((item) => item.id === other.id)) items.push(other);
-      relatedGroups.set(group, items);
+      const key = JSON.stringify([relation.kind, outgoing]);
+      const entry = relatedGroups.get(key) ?? { heading: group, subjects: [] };
+      if (!entry.subjects.some((item) => item.id === other.id))
+        entry.subjects.push(other);
+      relatedGroups.set(key, entry);
     }
   }
   const label = (subject: AtlasView['subjects'][number]) =>
@@ -585,9 +590,9 @@ export function AtlasShell({
               </details>
               {relatedGroups.size > 0 && (
                 <div className={styles.related}>
-                  {[...relatedGroups].map(([group, subjects]) => (
-                    <section key={group} aria-label={group}>
-                      <h3>{group}</h3>
+                  {[...relatedGroups].map(([key, { heading, subjects }]) => (
+                    <section key={key} aria-label={heading}>
+                      <h3>{heading}</h3>
                       <ul>
                         {subjects.map((subject) => (
                           <li key={subject.id}>
