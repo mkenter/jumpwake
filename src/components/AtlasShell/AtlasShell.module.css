@@ -88,6 +88,7 @@
 }
 .toolbar {
   position: absolute;
+  z-index: 2;
   left: 1rem;
   bottom: 2.5rem;
   display: flex;
@@ -325,4 +326,56 @@
   .mapNote span {
     display: none;
   }
+}
+
+.toolbar > button,
+.toolbar > details > summary {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  text-align: center;
+}
+.toolbar summary {
+  list-style: none;
+}
+.toolbar summary::-webkit-details-marker {
+  display: none;
+}
+.related h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.related ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.related li {
+  margin: 0;
+}
+.related button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #d3c4a9;
+  text-align: left;
+}
+
+.inspector .panelHeading {
+  justify-content: flex-end;
+}
+.inspector .panelHeading button {
+  padding: 0 0.3rem;
+  border: 0;
+}
+.locationStatus {
+  margin: 0.4rem 0;
+  color: #5e5133;
+  font-size: 0.85rem;
+}
+.inspector .declareButton {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.85rem;
 }

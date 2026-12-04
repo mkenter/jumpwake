@@ -164,10 +164,12 @@ test('hidden objective differences do not change the production atlas before or 
     const page = await context.newPage();
     await install(page, snapshot);
     const observations = [await visibleState(page)];
-    const starLabel = page.getByText('Primary star (approx.)', { exact: true });
+    const starLabel = page
+      .getByTestId('atlas-scene')
+      .getByText('Primary star', { exact: true });
     await expect(starLabel).toBeVisible();
     const starBox = (await starLabel.boundingBox())!;
-    await page.mouse.click(starBox.x - 8, starBox.y + 9);
+    await page.mouse.click(starBox.x - 22, starBox.y + 9);
     await expect(
       page.getByRole('heading', { name: 'Primary star' }),
     ).toBeFocused();

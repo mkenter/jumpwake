@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import type { AtlasView, KnowledgeId } from '../../engine/atlas';
 import { frameAtlas, layoutAtlas } from './layout';
+import { compositionOffset } from './composition';
 import styles from './AtlasScene.module.css';
 
 /** The controls layer may manipulate the camera and call render without changing knowledge. */
@@ -14,11 +15,15 @@ export interface AtlasSceneBoundary {
   defaultCameraPosition: THREE.Vector3;
   render: () => void;
   reportFailure: (error: Error) => void;
+  getFitZoom?: () => number;
 }
 export interface AtlasSceneProps {
   view: AtlasView;
   onReady?: (boundary: AtlasSceneBoundary | null) => void;
   onFailure?: (error: Error) => void;
+  selected?: KnowledgeId | null;
+  declared?: KnowledgeId | null;
+  overlay?: 'index' | 'inspector' | null;
 }
 
 function disposeScene(scene: THREE.Scene) {
@@ -33,8 +38,21 @@ function disposeScene(scene: THREE.Scene) {
   });
 }
 
-export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
+export function AtlasScene({
+  view,
+  onReady,
+  onFailure,
+  selected,
+  declared,
+  overlay,
+}: AtlasSceneProps) {
   const host = useRef<HTMLDivElement>(null);
+  const display = useRef({ selected, declared, overlay });
+  const refresh = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    display.current = { selected, declared, overlay };
+    refresh.current?.();
+  }, [selected, declared, overlay]);
   const callbacks = useRef({ onReady, onFailure });
   useEffect(() => {
     callbacks.current = { onReady, onFailure };
@@ -62,6 +80,7 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
       if (disposed) return;
       disposed = true;
       observer?.disconnect();
+      refresh.current = null;
       if (camera && ready)
         cameraState.current = {
           position: camera.position.clone(),
@@ -109,7 +128,7 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
               : 0x80d7d0;
         const mesh = new THREE.Mesh(
           new THREE.SphereGeometry(
-            body.kind.toLowerCase() === 'star' ? 0.28 : 0.18,
+            body.kind.toLowerCase() === 'star' ? 0.38 : 0.27,
             20,
             12,
           ),
@@ -124,10 +143,7 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
         pickables.set(body.id, mesh);
         const label = document.createElement('span');
         label.className = styles.label!;
-        label.textContent =
-          body.precision === 'approximate'
-            ? `${body.name} (approx.)`
-            : body.name;
+        label.textContent = body.name;
         labels.append(label);
         labelEntries.push({ body: mesh, label });
       }
@@ -148,24 +164,15 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
               }),
             ),
           );
-          const midpoint = new THREE.Object3D();
-          midpoint.position
-            .copy(from.position)
-            .add(to.position)
-            .multiplyScalar(0.5);
-          const label = document.createElement('span');
-          label.className = styles.label!;
-          const fromName =
-            layout.bodies.find((body) => body.id === link.from)?.name ??
-            'Unknown';
-          const toName =
-            layout.bodies.find((body) => body.id === link.to)?.name ??
-            'Unknown';
-          label.textContent = `${fromName} ${link.kind} ${toName}`;
-          labels.append(label);
-          labelEntries.push({ body: midpoint, label });
         }
       }
+      const currentMarker = document.createElement('span');
+      currentMarker.className = styles.currentMarker!;
+      currentMarker.dataset.testid = 'declared-marker';
+      const selectedMarker = document.createElement('span');
+      selectedMarker.className = styles.selectedMarker!;
+      selectedMarker.dataset.testid = 'selected-marker';
+      labels.append(currentMarker, selectedMarker);
       const activeRenderer = renderer;
       const render = () => {
         if (failed || disposed) return;
@@ -179,10 +186,51 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
             activeCamera.near + 0.01,
             depth + layout.radius,
           );
-          activeCamera.updateProjectionMatrix();
-          activeRenderer.render(scene, activeCamera);
           const width = element.clientWidth;
           const height = element.clientHeight;
+          if (!width || !height) return;
+          const frame = frameAtlas(layout.radius, width / height);
+          const overlayElement = display.current.overlay
+            ? element
+                .closest('main')
+                ?.querySelector<HTMLElement>(
+                  `#atlas-${display.current.overlay}`,
+                )
+            : null;
+          const offset = compositionOffset(
+            element.getBoundingClientRect(),
+            overlayElement && !overlayElement.hidden
+              ? overlayElement.getBoundingClientRect()
+              : null,
+          );
+          const dx =
+            (offset.x * (frame.right - frame.left)) / width / activeCamera.zoom;
+          const dy =
+            (offset.y * (frame.top - frame.bottom)) /
+            height /
+            activeCamera.zoom;
+          Object.assign(activeCamera, {
+            left: frame.left - dx,
+            right: frame.right - dx,
+            top: frame.top + dy,
+            bottom: frame.bottom + dy,
+          });
+          activeCamera.updateProjectionMatrix();
+          activeRenderer.render(scene, activeCamera);
+          for (const [id, marker] of [
+            [display.current.declared, currentMarker],
+            [display.current.selected, selectedMarker],
+          ] as const) {
+            const body = id ? pickables.get(id) : undefined;
+            if (!body) {
+              marker.style.display = 'none';
+              continue;
+            }
+            const point = body.position.clone().project(activeCamera);
+            marker.style.display = point.z >= -1 && point.z <= 1 ? '' : 'none';
+            marker.style.left = `${((point.x + 1) * width) / 2}px`;
+            marker.style.top = `${((1 - point.y) * height) / 2}px`;
+          }
           const occupied: {
             left: number;
             right: number;
@@ -191,7 +239,7 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
           }[] = [];
           for (const { body, label } of labelEntries) {
             const point = body.position.clone().project(activeCamera);
-            const x = ((point.x + 1) * width) / 2 + 8;
+            const x = ((point.x + 1) * width) / 2 + 22;
             const y = ((1 - point.y) * height) / 2 - 9;
             label.style.left = `${x}px`;
             label.style.top = `${y}px`;
@@ -248,9 +296,6 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
           const width = element.clientWidth;
           const height = element.clientHeight;
           if (!width || !height) return;
-          const frame = frameAtlas(layout.radius, width / height);
-          const { left, right, top, bottom } = frame;
-          Object.assign(activeCamera, { left, right, top, bottom });
           activeRenderer.setSize(width, height, false);
           render();
         } catch (error) {
@@ -265,9 +310,39 @@ export function AtlasScene({ view, onReady, onFailure }: AtlasSceneProps) {
         defaultCameraPosition,
         render,
         reportFailure: report,
+        getFitZoom: () => {
+          const rect = element.getBoundingClientRect();
+          if (!rect.width || !rect.height) return 1;
+          const panel = display.current.overlay
+            ? element
+                .closest('main')
+                ?.querySelector<HTMLElement>(
+                  `#atlas-${display.current.overlay}`,
+                )
+            : null;
+          const offset = compositionOffset(
+            rect,
+            panel && !panel.hidden ? panel.getBoundingClientRect() : null,
+          );
+          return Math.max(
+            0.25,
+            Math.min(
+              1,
+              1 - (2 * Math.abs(offset.x)) / rect.width,
+              1 - (2 * Math.abs(offset.y)) / rect.height,
+            ),
+          );
+        },
       };
+      refresh.current = resize;
       observer = new ResizeObserver(resize);
       observer.observe(element);
+      element
+        .closest('main')
+        ?.querySelectorAll<HTMLElement>('#atlas-index, #atlas-inspector')
+        .forEach((panel) => observer?.observe(panel));
+      if (!cameraState.current)
+        activeCamera.zoom = boundary.getFitZoom?.() ?? 1;
       resize();
       if (!failed) {
         ready = true;

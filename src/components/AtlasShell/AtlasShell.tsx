@@ -147,6 +147,28 @@ export function AtlasShell({
     else navigation.current?.reset();
     heading.current?.focus();
   }, [view, disclosureState]);
+  const relatedGroups = new Map<string, AtlasView['subjects'][number][]>();
+  if (current) {
+    for (const relation of view.relationships) {
+      if (relation.from !== current.id && relation.to !== current.id) continue;
+      const outgoing = relation.from === current.id;
+      const other = view.subjects.find(
+        (subject) => subject.id === (outgoing ? relation.to : relation.from),
+      );
+      if (!other) continue;
+      const group =
+        relation.kind === 'orbits'
+          ? outgoing
+            ? 'Orbits'
+            : 'Orbiting bodies'
+          : outgoing
+            ? relation.kind
+            : `${relation.kind} (incoming)`;
+      const items = relatedGroups.get(group) ?? [];
+      if (!items.some((item) => item.id === other.id)) items.push(other);
+      relatedGroups.set(group, items);
+    }
+  }
   const label = (subject: AtlasView['subjects'][number]) =>
     subjectLabel(subject, view.subjects);
   const search = query.trim().toLocaleLowerCase();
@@ -244,6 +266,9 @@ export function AtlasShell({
           ) : (
             <AtlasNavigator
               view={view}
+              selected={selected}
+              declared={declared}
+              overlay={indexOpen ? 'index' : inspectorOpen ? 'inspector' : null}
               onSelect={select}
               onFailure={() => setFailed(true)}
               onReady={(controller) => {
@@ -270,6 +295,8 @@ export function AtlasShell({
             type="button"
             aria-expanded={indexOpen}
             aria-controls="atlas-index"
+            aria-label="Known places & search"
+            title="Known places & search"
             onClick={() => {
               if (indexOpen) {
                 setIndexOpen(false);
@@ -279,13 +306,15 @@ export function AtlasShell({
               }
             }}
           >
-            Known places &amp; search
+            <span aria-hidden="true">⌕</span> <span>Places</span>
           </button>
           <button
             ref={inspectorButton}
             type="button"
             aria-expanded={inspectorOpen}
             aria-controls="atlas-inspector"
+            aria-label="Inspect selection"
+            title="Inspect selection"
             onClick={() => {
               setIndexOpen(false);
               setInspectorOpen(!inspectorOpen);
@@ -294,13 +323,20 @@ export function AtlasShell({
               }
             }}
           >
-            Inspect selection
+            <span aria-hidden="true">⌖</span>
           </button>
-          <button type="button" onClick={() => returnToLocation(declared)}>
-            Return to declared location
+          <button
+            type="button"
+            aria-label="Return to declared location"
+            title="Return to declared location"
+            onClick={() => returnToLocation(declared)}
+          >
+            <span aria-hidden="true">◇</span>
           </button>
           <details>
-            <summary>Chart controls</summary>
+            <summary title="Chart controls" aria-label="Chart controls">
+              <span aria-hidden="true">⚙</span>
+            </summary>
             <div className={styles.controlMenu}>
               <button
                 type="button"
@@ -470,7 +506,7 @@ export function AtlasShell({
           }}
         >
           <div className={styles.panelHeading}>
-            <p className={styles.eyebrow}>Inspector</p>
+            <span className={styles.visuallyHidden}>Inspected target</span>
             <button
               type="button"
               onClick={() => {
@@ -487,13 +523,18 @@ export function AtlasShell({
           </h2>
           {current && (
             <>
-              <button
-                type="button"
-                onClick={() => declare({ subject: current.id })}
-                disabled={current.id === declared || saving || locked}
-              >
-                Set as declared location
-              </button>
+              {current.id === declared ? (
+                <p className={styles.locationStatus}>◇ Current location</p>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.declareButton}
+                  onClick={() => declare({ subject: current.id })}
+                  disabled={saving || locked}
+                >
+                  Set as declared location
+                </button>
+              )}
               {current.id === declared && !placed.has(current.id) && (
                 <p>
                   Declared location has no known position to focus the camera
@@ -532,47 +573,26 @@ export function AtlasShell({
                 </dl>
                 <EvidenceDetails view={view} subject={current.id} />
               </details>
-              <h3>Related places</h3>
-              {view.relationships.filter(
-                (relation) =>
-                  relation.from === current.id || relation.to === current.id,
-              ).length === 0 ? (
-                <p>No relationships recorded.</p>
-              ) : (
-                <ul>
-                  {view.relationships
-                    .filter(
-                      (relation) =>
-                        relation.from === current.id ||
-                        relation.to === current.id,
-                    )
-                    .map((relation, index) => {
-                      const outgoing = relation.from === current.id;
-                      const other = view.subjects.find(
-                        (subject) =>
-                          subject.id ===
-                          (outgoing ? relation.to : relation.from),
-                      );
-                      return (
-                        other && (
-                          <li
-                            key={`${relation.from}-${relation.to}-${relation.kind}-${index}`}
-                          >
-                            {outgoing ? relation.kind : `${relation.kind} ←`}{' '}
+              {relatedGroups.size > 0 && (
+                <div className={styles.related}>
+                  {[...relatedGroups].map(([group, subjects]) => (
+                    <section key={group} aria-label={group}>
+                      <h3>{group}</h3>
+                      <ul>
+                        {subjects.map((subject) => (
+                          <li key={subject.id}>
                             <button
                               type="button"
-                              onClick={() => select(other.id)}
+                              onClick={() => select(subject.id)}
                             >
-                              {label(other)}
+                              {label(subject)} <span aria-hidden="true">↗</span>
                             </button>
-                            <small className={styles.evidence}>
-                              {evidence(relation.evidence)}
-                            </small>
                           </li>
-                        )
-                      );
-                    })}
-                </ul>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
               )}
             </>
           )}

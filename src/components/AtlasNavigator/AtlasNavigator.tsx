@@ -11,6 +11,9 @@ import {
 export interface AtlasNavigatorProps {
   view: AtlasView;
   onSelect: (id: KnowledgeId) => void;
+  selected?: KnowledgeId | null;
+  declared?: KnowledgeId | null;
+  overlay?: 'index' | 'inspector' | null;
   onFailure?: (error: Error) => void;
   onReady?: (
     navigation: AtlasNavigation | null,
@@ -21,6 +24,9 @@ export interface AtlasNavigatorProps {
 /** Connects controls to the projected scene without owning location or knowledge. */
 export function AtlasNavigator({
   view,
+  selected = null,
+  declared = null,
+  overlay = null,
   onSelect,
   onFailure,
   onReady,
@@ -50,5 +56,14 @@ export function AtlasNavigator({
     (error: Error) => callbacks.current.onFailure?.(error),
     [],
   );
-  return <AtlasScene view={view} onReady={sceneReady} onFailure={failure} />;
+  return (
+    <AtlasScene
+      view={view}
+      selected={selected}
+      declared={declared}
+      overlay={overlay}
+      onReady={sceneReady}
+      onFailure={failure}
+    />
+  );
 }
