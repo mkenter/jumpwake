@@ -78,6 +78,7 @@ export function AtlasScene({
     let failed = false;
     let disposed = false;
     let ready = false;
+    let stopMotion: (() => void) | undefined;
     const scene = new THREE.Scene();
     const labels = document.createElement('div');
     labels.className = styles.labels!;
@@ -85,6 +86,7 @@ export function AtlasScene({
     const cleanup = () => {
       if (disposed) return;
       disposed = true;
+      stopMotion?.();
       observer?.disconnect();
       refresh.current = null;
       if (camera && ready)
@@ -129,6 +131,7 @@ export function AtlasScene({
       const dustShapes: number[] = [];
       const dustOpacities: number[] = [];
       const dustSoftness: number[] = [];
+      const dustPhases: number[] = [];
       for (let i = 0; i < 320; i++) {
         const coordinate = (n: number) =>
           (Math.sin(n * 127.1) * 43758.5453) % 1;
@@ -139,8 +142,9 @@ export function AtlasScene({
         );
         dustSizes.push(i % 19 === 0 ? 6 : i % 4 === 0 ? 4 : 2.5);
         dustShapes.push(i % 19 === 0 ? 2 : i % 4 === 0 ? 1 : 0);
-        dustOpacities.push(0.18 + ((i * 37) % 100) * 0.003);
+        dustOpacities.push(0.06 + ((i * 37) % 100) * 0.0027);
         dustSoftness.push(0.2 + ((i * 53) % 100) * 0.004);
+        dustPhases.push(((i * 71) % 320) / 320);
       }
       const dustGeometry = new THREE.BufferGeometry();
       dustGeometry.setAttribute(
@@ -163,25 +167,49 @@ export function AtlasScene({
         'softness',
         new THREE.Float32BufferAttribute(dustSoftness, 1),
       );
+      dustGeometry.setAttribute(
+        'phase',
+        new THREE.Float32BufferAttribute(dustPhases, 1),
+      );
+      const knownStars = layout.bodies.filter(
+        (body) => body.kind.toLowerCase() === 'star',
+      );
+      const driftCenter =
+        knownStars.length === 1
+          ? new THREE.Vector3(...knownStars[0]!.position)
+          : new THREE.Vector3();
       const dust = new THREE.Points(
         dustGeometry,
         new THREE.ShaderMaterial({
-          uniforms: { pixelRatio: { value: renderer.getPixelRatio() } },
+          uniforms: {
+            pixelRatio: { value: renderer.getPixelRatio() },
+            time: { value: 0 },
+            driftCenter: { value: driftCenter },
+          },
           vertexShader: `
             attribute float size;
             attribute float shape;
             attribute float opacity;
             attribute float softness;
+            attribute float phase;
             uniform float pixelRatio;
+            uniform float time;
+            uniform vec3 driftCenter;
             varying float particleShape;
             varying float particleOpacity;
             varying float particleSoftness;
             void main() {
               particleShape = shape;
-              particleOpacity = opacity;
+              float pulse = sin(time * (0.48 + phase * 0.36) + phase * 6.28318);
+              particleOpacity = opacity * (0.675 + 0.325 * pulse);
               particleSoftness = softness;
-              gl_PointSize = size * pixelRatio;
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+              gl_PointSize = size * pixelRatio * (0.875 + 0.125 * pulse);
+              float angle = time * (0.0085 + phase * 0.0115);
+              float c = cos(angle);
+              float s = sin(angle);
+              vec3 relative = position - driftCenter;
+              vec3 drift = driftCenter + vec3(c * relative.x - s * relative.z, relative.y, s * relative.x + c * relative.z);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(drift, 1.0);
             }
           `,
           fragmentShader: `
@@ -201,6 +229,7 @@ export function AtlasScene({
           depthWrite: false,
         }),
       );
+      dust.frustumCulled = false;
       scene.add(dust);
       const labelEntries: { body: THREE.Object3D; label: HTMLSpanElement }[] =
         [];
@@ -420,6 +449,47 @@ export function AtlasScene({
       if (!failed) {
         ready = true;
         callbacks.current.onReady?.(boundary);
+        if (failed || disposed) return cleanup;
+        const motionPreference = window.matchMedia(
+          '(prefers-reduced-motion: reduce)',
+        );
+        let frame = 0;
+        let lastFrame: number | null = null;
+        const tick = (now: number) => {
+          if (disposed || failed || document.hidden || motionPreference.matches)
+            return;
+          if (lastFrame === null) lastFrame = now;
+          if (now - lastFrame >= 50) {
+            dust.material.uniforms.time!.value += (now - lastFrame) / 1000;
+            lastFrame = now;
+            try {
+              activeRenderer.render(scene, activeCamera);
+            } catch (error) {
+              report(error);
+              return;
+            }
+          }
+          frame = requestAnimationFrame(tick);
+        };
+        const syncMotion = () => {
+          cancelAnimationFrame(frame);
+          lastFrame = null;
+          if (
+            !disposed &&
+            !failed &&
+            !document.hidden &&
+            !motionPreference.matches
+          )
+            frame = requestAnimationFrame(tick);
+        };
+        motionPreference.addEventListener('change', syncMotion);
+        document.addEventListener('visibilitychange', syncMotion);
+        stopMotion = () => {
+          cancelAnimationFrame(frame);
+          motionPreference.removeEventListener('change', syncMotion);
+          document.removeEventListener('visibilitychange', syncMotion);
+        };
+        syncMotion();
       }
     } catch (error) {
       report(error);

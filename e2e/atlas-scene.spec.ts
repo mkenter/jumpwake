@@ -1,6 +1,43 @@
 import { expect, test } from '@playwright/test';
 
 const fixture = '/e2e/atlas-scene-fixture/';
+test('particle motion advances only when reduced motion is disabled', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(fixture);
+  await expect(page.getByTestId('status')).toHaveText('ready');
+  const time = () =>
+    page.evaluate<number>('window.atlasTest.inspect().dustTime');
+  expect(await time()).toBe(0);
+  await page.waitForTimeout(250);
+  expect(await time()).toBe(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(time).toBeGreaterThan(0);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', {
+      configurable: true,
+      value: true,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const hidden = await time();
+  await page.waitForTimeout(250);
+  expect(await time()).toBe(hidden);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', {
+      configurable: true,
+      value: false,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(time).toBeGreaterThan(hidden);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(100);
+  const paused = await time();
+  await page.waitForTimeout(250);
+  expect(await time()).toBe(paused);
+});
 test('keeps bodies within depth clipping planes as bounds expand and contract', async ({
   page,
 }) => {
@@ -49,8 +86,8 @@ test('renders known geometry with WebGL, resizes and disposes', async ({
   expect(new Set(initial.dustStyles.map(([, shape]) => shape)).size).toBe(3);
   const opacities = initial.dustStyles.map((style) => style[2]!);
   const softness = initial.dustStyles.map((style) => style[3]!);
-  expect(Math.min(...opacities)).toBeLessThan(0.2);
-  expect(Math.max(...opacities)).toBeLessThan(0.5);
+  expect(Math.min(...opacities)).toBeLessThan(0.07);
+  expect(Math.max(...opacities)).toBeLessThan(0.33);
   expect(Math.max(...softness) - Math.min(...softness)).toBeGreaterThan(0.3);
   await page.evaluate('window.atlasTest.showDust(false)');
   const withoutDust = await inspect();

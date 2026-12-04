@@ -157,6 +157,12 @@ Object.assign(window, {
           (body) => body.position.clone().project(current!.camera).z,
         ),
         bodies: [...current.pickables.keys()],
+        dustTime: current.scene.children.flatMap((object) =>
+          object instanceof THREE.Points &&
+          object.material instanceof THREE.ShaderMaterial
+            ? [object.material.uniforms.time!.value as number]
+            : [],
+        )[0],
         lines: current.scene.children.filter((c) => c.type === 'Line').length,
         dustStyles: current.scene.children.flatMap((object) => {
           if (!(object instanceof THREE.Points)) return [];
