@@ -15,8 +15,7 @@
   gap: 1.5rem;
   padding: 0.4rem 1rem;
   border-bottom: 3px double #bca16c;
-  background: #f5f0e5;
-  color: #152c40;
+  background: #152c40;
   z-index: 1;
 }
 .brand {
@@ -44,7 +43,7 @@
   font-size: 0.85rem;
 }
 .header a {
-  color: #152c40;
+  color: #e8dec8;
   font-size: 0.8rem;
 }
 .layout {
