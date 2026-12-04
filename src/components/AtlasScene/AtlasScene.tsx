@@ -125,6 +125,8 @@ export function AtlasScene({
       const pickables = new Map<KnowledgeId, THREE.Object3D>();
       // Fixed decorative marks carry no atlas data and are never pickable.
       const dustPositions: number[] = [];
+      const dustSizes: number[] = [];
+      const dustShapes: number[] = [];
       for (let i = 0; i < 320; i++) {
         const coordinate = (n: number) =>
           (Math.sin(n * 127.1) * 43758.5453) % 1;
@@ -133,20 +135,48 @@ export function AtlasScene({
           coordinate(i * 3 + 2) * layout.radius * 1.8,
           coordinate(i * 3 + 3) * layout.radius * 1.8,
         );
+        dustSizes.push(i % 19 === 0 ? 6 : i % 4 === 0 ? 4 : 2.5);
+        dustShapes.push(i % 19 === 0 ? 2 : i % 4 === 0 ? 1 : 0);
       }
       const dustGeometry = new THREE.BufferGeometry();
       dustGeometry.setAttribute(
         'position',
         new THREE.Float32BufferAttribute(dustPositions, 3),
       );
+      dustGeometry.setAttribute(
+        'size',
+        new THREE.Float32BufferAttribute(dustSizes, 1),
+      );
+      dustGeometry.setAttribute(
+        'shape',
+        new THREE.Float32BufferAttribute(dustShapes, 1),
+      );
       const dust = new THREE.Points(
         dustGeometry,
-        new THREE.PointsMaterial({
-          color: 0xdec99c,
-          size: 3,
-          sizeAttenuation: false,
+        new THREE.ShaderMaterial({
+          uniforms: { pixelRatio: { value: renderer.getPixelRatio() } },
+          vertexShader: `
+            attribute float size;
+            attribute float shape;
+            uniform float pixelRatio;
+            varying float particleShape;
+            void main() {
+              particleShape = shape;
+              gl_PointSize = size * pixelRatio;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            varying float particleShape;
+            void main() {
+              vec2 p = abs(gl_PointCoord * 2.0 - 1.0);
+              if (particleShape < 0.5 && length(p) > 1.0) discard;
+              if (particleShape >= 0.5 && particleShape < 1.5 && p.x + p.y > 1.0) discard;
+              if (particleShape >= 1.5 && min(p.x, p.y) > 0.25) discard;
+              gl_FragColor = vec4(0.871, 0.788, 0.612, 0.65);
+            }
+          `,
           transparent: true,
-          opacity: 0.65,
           depthWrite: false,
         }),
       );

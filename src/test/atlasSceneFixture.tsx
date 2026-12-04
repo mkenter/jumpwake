@@ -158,6 +158,15 @@ Object.assign(window, {
         ),
         bodies: [...current.pickables.keys()],
         lines: current.scene.children.filter((c) => c.type === 'Line').length,
+        dustStyles: current.scene.children.flatMap((object) => {
+          if (!(object instanceof THREE.Points)) return [];
+          const sizes = object.geometry.getAttribute('size');
+          const shapes = object.geometry.getAttribute('shape');
+          return Array.from({ length: sizes.count }, (_, i) => [
+            sizes.getX(i),
+            shapes.getX(i),
+          ]);
+        }),
         dust: current.scene.children.flatMap((object) => {
           if (!(object instanceof THREE.Points)) return [];
           const positions = object.geometry.getAttribute('position');

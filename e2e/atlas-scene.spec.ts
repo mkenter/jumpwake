@@ -25,6 +25,7 @@ test('renders known geometry with WebGL, resizes and disposes', async ({
     bodies: string[];
     lines: number;
     dust: number[][];
+    dustStyles: number[][];
     guideDepths: number[];
     guidePoints: {
       position: number[];
@@ -44,6 +45,8 @@ test('renders known geometry with WebGL, resizes and disposes', async ({
   expect(initial.bodies).toEqual(['star', 'world', 'moon', 'station']);
   expect(initial.lines).toBe(1);
   expect(initial.dust).toHaveLength(320);
+  expect(new Set(initial.dustStyles.map(([size]) => size)).size).toBe(3);
+  expect(new Set(initial.dustStyles.map(([, shape]) => shape)).size).toBe(3);
   await page.evaluate('window.atlasTest.showDust(false)');
   const withoutDust = await inspect();
   expect(initial.calls - withoutDust.calls).toBe(1);
