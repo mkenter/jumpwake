@@ -95,7 +95,7 @@ describe('atlas scene layout', () => {
     expect(layout.bodies.find((body) => body.id === 'world')?.precision).toBe(
       'approximate',
     );
-    expect(layout.links).toEqual([]);
+    expect(layout.orbits).toEqual([]);
     const position: Claim = {
       id: 'moon-position',
       subject: known('moon'),
@@ -108,9 +108,83 @@ describe('atlas scene layout', () => {
       { ...STARTER_KNOWLEDGE, claims: [...STARTER_KNOWLEDGE.claims, position] },
       STARTER_CONTEXT,
     );
-    expect(layoutAtlas(withMoon).links).toEqual([
-      { from: 'moon', to: 'world', kind: 'orbits' },
-    ]);
+    const orbit = layoutAtlas(withMoon).orbits[0]!;
+    expect([orbit.from, orbit.to]).toEqual(['moon', 'world']);
+    expect(orbit.points[24]).toEqual(
+      layoutAtlas(withMoon).bodies.find((b) => b.id === 'moon')!.position,
+    );
+  });
+  it('omits ambiguous, corrected, cyclic, coincident and non-orbital relationships', () => {
+    const view = projectAtlas(STARTER_KNOWLEDGE, STARTER_CONTEXT);
+    const relation = {
+      id: 'r1',
+      from: known('world'),
+      to: known('star'),
+      kind: 'orbits',
+      evidence: [],
+    };
+    const base = { ...view, relationships: [relation] };
+    expect(layoutAtlas(base).orbits).toHaveLength(1);
+    expect(
+      layoutAtlas({
+        ...base,
+        relationships: [
+          ...base.relationships,
+          { ...relation, id: 'r2', to: known('moon') },
+        ],
+      }).orbits,
+    ).toHaveLength(0);
+    expect(
+      layoutAtlas({
+        ...base,
+        evidenceLinks: [
+          {
+            id: 'correction',
+            kind: 'correction',
+            targetType: 'relationship',
+            observation: 'report',
+            from: 'r1',
+            to: 'r2',
+          },
+        ],
+      }).orbits,
+    ).toHaveLength(0);
+    expect(
+      layoutAtlas({
+        ...base,
+        relationships: [
+          ...base.relationships,
+          { ...relation, id: 'r2', from: known('star'), to: known('world') },
+        ],
+      }).orbits,
+    ).toHaveLength(0);
+    expect(
+      layoutAtlas({ ...base, relationships: [{ ...relation, kind: 'visits' }] })
+        .orbits,
+    ).toHaveLength(0);
+    expect(
+      layoutAtlas({
+        ...base,
+        relationships: [{ ...relation, to: relation.from }],
+      }).orbits,
+    ).toHaveLength(0);
+  });
+  it('bounds each guide without including undisclosed positions', () => {
+    const view = projectAtlas(STARTER_KNOWLEDGE, STARTER_CONTEXT);
+    const layout = layoutAtlas({
+      ...view,
+      relationships: [
+        {
+          from: known('world'),
+          to: known('star'),
+          kind: 'orbits',
+          evidence: [],
+        },
+      ],
+    });
+    expect(layout.orbits).toHaveLength(1);
+    for (const point of layout.orbits[0]!.points)
+      expect(Math.hypot(...point)).toBeLessThan(layout.radius);
   });
   it('does not choose between contradictory position claims', () => {
     const view = projectAtlas(STARTER_KNOWLEDGE, STARTER_CONTEXT);

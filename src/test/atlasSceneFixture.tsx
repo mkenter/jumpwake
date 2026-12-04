@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import * as THREE from 'three';
 import { AtlasNavigator } from '../components/AtlasNavigator';
 import type {
   AtlasNavigation,
@@ -152,6 +153,17 @@ Object.assign(window, {
         ),
         bodies: [...current.pickables.keys()],
         lines: current.scene.children.filter((c) => c.type === 'Line').length,
+        guideDepths: current.scene.children.flatMap((object) => {
+          if (!(object instanceof THREE.Line)) return [];
+          const positions = object.geometry.getAttribute('position');
+          return Array.from(
+            { length: positions.count },
+            (_, index) =>
+              new THREE.Vector3()
+                .fromBufferAttribute(positions, index)
+                .project(current!.camera).z,
+          );
+        }),
         calls: current.renderer.info.render.calls,
         width: gl.drawingBufferWidth,
         height: gl.drawingBufferHeight,
