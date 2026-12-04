@@ -115,19 +115,19 @@ export function layoutAtlas(view: AtlasView): SceneLayout {
     if (reports.some((r) => r.id && disputed.has(r.id))) continue;
     // Cycles cannot establish a hierarchy.
     const visited = new Set<KnowledgeId>();
-    const pending = [to];
-    let cyclic = false;
-    while (pending.length) {
-      const ancestor = pending.pop()!;
-      if (ancestor === from) {
-        cyclic = true;
-        break;
+    const active = new Set<KnowledgeId>();
+    const cyclic = (node: KnowledgeId): boolean => {
+      if (active.has(node)) return true;
+      if (visited.has(node)) return false;
+      active.add(node);
+      for (const parent of parents.get(node) ?? []) {
+        if (cyclic(parent)) return true;
       }
-      if (visited.has(ancestor)) continue;
-      visited.add(ancestor);
-      pending.push(...(parents.get(ancestor) ?? []));
-    }
-    if (cyclic) continue;
+      active.delete(node);
+      visited.add(node);
+      return false;
+    };
+    if (cyclic(from)) continue;
     const child = byId.get(from);
     const parent = byId.get(to);
     if (!child || !parent) continue;

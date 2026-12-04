@@ -179,6 +179,16 @@ describe('atlas scene layout', () => {
       }).orbits,
     ).toHaveLength(0);
     expect(
+      layoutAtlas({
+        ...base,
+        relationships: [
+          relation,
+          { ...relation, id: 'r2', from: known('star'), to: known('moon') },
+          { ...relation, id: 'r3', from: known('moon'), to: known('star') },
+        ],
+      }).orbits,
+    ).toHaveLength(0);
+    expect(
       layoutAtlas({ ...base, relationships: [{ ...relation, kind: 'visits' }] })
         .orbits,
     ).toHaveLength(0);
