@@ -107,6 +107,11 @@ Object.assign(window, {
   atlasTest: {
     fail: () => current?.reportFailure(new Error('Graphics context lost')),
     loseContext: () => current?.renderer.forceContextLoss(),
+    showDust: (visible: boolean) => {
+      current?.scene.children.forEach((object) => {
+        if (object instanceof THREE.Points) object.visible = visible;
+      });
+    },
     screenPoint: (id: KnowledgeId) => {
       if (!current) return null;
       const object = current.pickables.get(id);
@@ -152,7 +157,36 @@ Object.assign(window, {
           (body) => body.position.clone().project(current!.camera).z,
         ),
         bodies: [...current.pickables.keys()],
+        dustTime: current.scene.children.flatMap((object) =>
+          object instanceof THREE.Points &&
+          object.material instanceof THREE.ShaderMaterial
+            ? [object.material.uniforms.time!.value as number]
+            : [],
+        )[0],
         lines: current.scene.children.filter((c) => c.type === 'Line').length,
+        dustStyles: current.scene.children.flatMap((object) => {
+          if (!(object instanceof THREE.Points)) return [];
+          const sizes = object.geometry.getAttribute('size');
+          const shapes = object.geometry.getAttribute('shape');
+          const opacities = object.geometry.getAttribute('opacity');
+          const softness = object.geometry.getAttribute('softness');
+          return Array.from({ length: sizes.count }, (_, i) => [
+            sizes.getX(i),
+            shapes.getX(i),
+            opacities.getX(i),
+            softness.getX(i),
+          ]);
+        }),
+        dust: current.scene.children.flatMap((object) => {
+          if (!(object instanceof THREE.Points)) return [];
+          const positions = object.geometry.getAttribute('position');
+          return Array.from({ length: positions.count }, (_, index) =>
+            new THREE.Vector3()
+              .fromBufferAttribute(positions, index)
+              .project(current!.camera)
+              .toArray(),
+          );
+        }),
         guidePoints: current.scene.children.flatMap((object) => {
           if (!(object instanceof THREE.Line)) return [];
           const positions = object.geometry.getAttribute('position');
