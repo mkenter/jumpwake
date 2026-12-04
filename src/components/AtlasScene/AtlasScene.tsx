@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import type { AtlasView, KnowledgeId } from '../../engine/atlas';
-import { frameAtlas, layoutAtlas } from './layout';
+import { bodyRadius, frameAtlas, layoutAtlas } from './layout';
 import { composition } from './composition';
 import { leaderPath } from './leader';
 import styles from './AtlasScene.module.css';
@@ -242,7 +242,7 @@ export function AtlasScene({
             : body.precision === 'approximate'
               ? 0x9baeb8
               : 0x80d7d0;
-        const radius = body.kind.toLowerCase() === 'star' ? 0.38 : 0.27;
+        const radius = bodyRadius(body.kind);
         const mesh = new THREE.Mesh(
           new THREE.SphereGeometry(radius, 20, 12),
           new THREE.MeshBasicMaterial({

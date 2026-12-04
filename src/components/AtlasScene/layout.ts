@@ -164,6 +164,20 @@ export function layoutAtlas(view: AtlasView): SceneLayout {
   return { bodies, orbits, radius };
 }
 
+/** Schematic sizes use only the known kind, not undisclosed physical properties. */
+export function bodyRadius(kind: string): number {
+  switch (kind.toLowerCase()) {
+    case 'star':
+      return 0.38;
+    case 'gasgiant':
+      return 0.34;
+    case 'moon':
+      return 0.13;
+    default:
+      return 0.27;
+  }
+}
+
 export function priority(kind: string): number {
   return (
     ({ star: 0, world: 1, moon: 2, station: 3 } as Record<string, number>)[
