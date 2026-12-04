@@ -237,12 +237,15 @@ export function AtlasScene({
               (activeCamera.top - activeCamera.bottom);
             const y = ((1 - point.y) * height) / 2;
             if (marker === selectedMarker) {
-              const size = Math.max(36, radius * 2 + 16);
+              const size = Math.max(18, radius * 2.8);
               marker.style.width = `${size}px`;
               marker.style.height = `${size}px`;
               marker.style.top = `${y}px`;
             } else {
-              marker.style.top = `${y - radius - 8}px`;
+              const size = Math.max(8, Math.min(16, radius * 0.7));
+              marker.style.width = `${size}px`;
+              marker.style.height = `${size}px`;
+              marker.style.top = `${y - radius - Math.max(4, radius * 0.2)}px`;
             }
           }
           const occupied: {

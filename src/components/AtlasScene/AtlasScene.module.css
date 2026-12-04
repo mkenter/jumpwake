@@ -35,8 +35,6 @@
   pointer-events: none;
 }
 .currentMarker {
-  width: 13px;
-  height: 13px;
   border: 2px solid #f4d48e;
   background: #152c40;
   transform: translate(-50%, -100%) rotate(45deg);
