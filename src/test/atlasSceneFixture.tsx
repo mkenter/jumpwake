@@ -153,6 +153,24 @@ Object.assign(window, {
         ),
         bodies: [...current.pickables.keys()],
         lines: current.scene.children.filter((c) => c.type === 'Line').length,
+        guidePoints: current.scene.children.flatMap((object) => {
+          if (!(object instanceof THREE.Line)) return [];
+          const positions = object.geometry.getAttribute('position');
+          return Array.from({ length: positions.count }, (_, index) => {
+            const point = new THREE.Vector3().fromBufferAttribute(
+              positions,
+              index,
+            );
+            const projected = point.clone().project(current!.camera);
+            const rect = current!.renderer.domElement.getBoundingClientRect();
+            return {
+              position: point.toArray(),
+              projected: projected.toArray(),
+              x: rect.left + ((projected.x + 1) * rect.width) / 2,
+              y: rect.top + ((1 - projected.y) * rect.height) / 2,
+            };
+          });
+        }),
         guideDepths: current.scene.children.flatMap((object) => {
           if (!(object instanceof THREE.Line)) return [];
           const positions = object.geometry.getAttribute('position');
