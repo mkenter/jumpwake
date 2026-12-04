@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { AtlasView, KnowledgeId } from '../../engine/atlas';
 import { frameAtlas, layoutAtlas } from './layout';
 import { composition } from './composition';
+import { leaderPath } from './leader';
 import styles from './AtlasScene.module.css';
 
 /** The controls layer may manipulate the camera and call render without changing knowledge. */
@@ -102,6 +103,7 @@ export function AtlasScene({
       renderer?.forceContextLoss();
       renderer?.domElement.remove();
       labels.remove();
+      element.querySelector(`.${styles.leader}`)?.remove();
     };
     const report = (error: unknown) => {
       if (failed || disposed) return;
@@ -280,6 +282,18 @@ export function AtlasScene({
       selectedMarker.className = styles.selectedMarker!;
       selectedMarker.dataset.testid = 'selected-marker';
       labels.append(currentMarker, selectedMarker);
+      const leader = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'svg',
+      );
+      leader.classList.add(styles.leader!);
+      leader.setAttribute('aria-hidden', 'true');
+      const path = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'path',
+      );
+      leader.append(path);
+      element.append(leader);
       const measureComposition = () => {
         const panels = [
           ['index', display.current.indexOpen],
@@ -391,6 +405,49 @@ export function AtlasScene({
             label.style.visibility = visible ? 'visible' : 'hidden';
             if (visible) occupied.push(box);
           }
+          const chart = element.getBoundingClientRect();
+          const panel = display.current.inspectorOpen
+            ? element
+                .closest('main')
+                ?.querySelector<HTMLElement>('#atlas-inspector')
+            : null;
+          const body = display.current.selected
+            ? pickables.get(display.current.selected)
+            : undefined;
+          const index = display.current.indexOpen
+            ? element
+                .closest('main')
+                ?.querySelector<HTMLElement>('#atlas-index')
+            : null;
+          let d: string | null = null;
+          if (
+            panel &&
+            !panel.hidden &&
+            body &&
+            selectedMarker.style.display !== 'none'
+          ) {
+            const point = body.position.clone().project(activeCamera);
+            const x = chart.left + ((point.x + 1) * width) / 2;
+            const y = chart.top + ((1 - point.y) * height) / 2;
+            const radius = parseFloat(selectedMarker.style.width) / 2;
+            const obstacles = occupied.map((box) => ({
+              left: box.left + chart.left,
+              right: box.right + chart.left,
+              top: box.top + chart.top,
+              bottom: box.bottom + chart.top,
+            }));
+            if (index && !index.hidden)
+              obstacles.push(index.getBoundingClientRect());
+            d = leaderPath(
+              chart,
+              panel.getBoundingClientRect(),
+              x,
+              y,
+              radius,
+              obstacles,
+            );
+          }
+          path.setAttribute('d', d ?? '');
         } catch (error) {
           report(error);
         }
