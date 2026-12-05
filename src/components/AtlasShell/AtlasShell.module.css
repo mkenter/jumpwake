@@ -34,9 +34,12 @@
   letter-spacing: 0.16em;
 }
 .subtitle {
-  margin: 0.15rem 0 0;
-  font-size: 0.55rem;
-  letter-spacing: 0.2em;
+  margin: 0.25rem 0 0;
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 .location {
   margin-left: auto;
@@ -158,10 +161,24 @@
   left: 1rem;
 }
 .inspector {
+  --inspector-meta-size: 0.85rem;
+
   right: 1rem;
   bottom: auto;
   max-height: calc(100% - 8rem);
   overflow-wrap: anywhere;
+}
+.inspector > h2 {
+  margin-block: 0.25rem 0.5rem;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.inspector > details > summary {
+  font-weight: 600;
+}
+.inspector .details small {
+  font-size: var(--inspector-meta-size);
+  line-height: 1.4;
 }
 .panelHeading {
   display: flex;
@@ -278,8 +295,14 @@
 @media (max-width: 700px) {
   .header {
     min-height: 3.4rem;
+    flex-wrap: wrap;
     gap: 0.5rem;
     padding: 0.35rem 0.65rem;
+  }
+  .brand {
+    min-width: 0;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
   }
   .logo {
     width: 4.5rem;
@@ -288,15 +311,22 @@
     font-size: 0.95rem;
   }
   .subtitle {
-    font-size: 0.48rem;
+    margin-top: 0.18rem;
+    font-size: 0.55rem;
+    letter-spacing: 0.11em;
   }
   .location {
+    flex-basis: min(7rem, 30%);
+    min-width: min-content;
     max-width: 36%;
     line-height: 1.2;
     font-size: 0.7rem;
+  }
+  .location strong {
     overflow-wrap: anywhere;
   }
   .header a {
+    flex-basis: 3.25rem;
     font-size: 0.7rem;
   }
   .index,
@@ -312,6 +342,7 @@
     left: 0.65rem;
     bottom: 2rem;
     max-width: calc(100% - 1.3rem);
+    flex-wrap: nowrap;
     gap: 0.3rem;
   }
   .toolbar button,
@@ -363,6 +394,20 @@
   text-align: left;
 }
 
+@media (max-width: 350px) {
+  .header a {
+    flex-basis: auto;
+    margin-inline-start: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .toolbar > button,
+  .toolbar > details > summary {
+    min-width: min(2.5rem, 14vw);
+  }
+}
+
 .inspector .panelHeading {
   justify-content: flex-end;
 }
@@ -373,7 +418,7 @@
 .locationStatus {
   margin: 0.4rem 0;
   color: #5e5133;
-  font-size: 0.85rem;
+  font-size: var(--inspector-meta-size);
 }
 .inspector .declareButton {
   padding: 0.3rem 0.5rem;

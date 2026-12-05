@@ -27,9 +27,16 @@ test('generated scene and survey use the same known system', async ({
     [star, 'Primary star'],
     [world, 'Main world'],
   ] as const) {
-    const box = await label.boundingBox();
+    await openIndex(page);
+    await page
+      .getByRole('region', { name: 'Known places' })
+      .getByRole('button', { name, exact: true })
+      .click();
+    await expect(label).toBeVisible();
+    const box = await scene.getByTestId('selected-marker').boundingBox();
     expect(box).not.toBeNull();
-    await page.mouse.click(box!.x - 22, box!.y + 9);
+    await scene.getByLabel('Atlas camera', { exact: false }).focus();
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
     await expect(
       page.getByRole('heading', { name, exact: true }),
     ).toBeFocused();

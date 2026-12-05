@@ -17,7 +17,7 @@ import { EvidenceDetails } from './EvidenceDetails';
 import { ReportForm } from './ReportForm';
 import { WorldProfile } from './WorldProfile';
 import { isProfileField } from '../../engine/worldProfile';
-import { JumpwakeLogo } from '../JumpwakeLogo';
+import { JumpwakeLogo, jumpwakeTagline } from '../JumpwakeLogo';
 import type { AtlasNavigation } from '../AtlasScene';
 import { layoutAtlas } from '../AtlasScene/layout';
 import styles from './AtlasShell.module.css';
@@ -257,7 +257,7 @@ export function AtlasShell({
           <JumpwakeLogo decorative className={styles.logo} />
           <div>
             <h1>JUMPWAKE</h1>
-            <p className={styles.subtitle}>NAVIGATION SERVICE</p>
+            <p className={styles.subtitle}>{jumpwakeTagline}</p>
           </div>
         </div>
         <span className={styles.location}>

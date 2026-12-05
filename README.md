@@ -1,6 +1,6 @@
 # Jumpwake
 
-<img src="public/brand/jumpwake-full.svg" alt="Jumpwake Navigation Service" width="420" />
+<img src="public/brand/jumpwake-full.svg" alt="Jumpwake Interstellar Atlas" width="420" />
 
 Jumpwake is a player-safe interstellar atlas for Classic Traveller (1981), built with React and TypeScript. The project is under active development.
 

@@ -40,10 +40,9 @@ export function composition(chart: Rect, overlays: readonly Rect[]) {
   return {
     x: (usableLeft + usableRight - chart.left - chart.right) / 2,
     y: (usableTop + usableBottom - chart.top - chart.bottom) / 2,
-    fit: Math.min(
-      1,
-      (usableRight - usableLeft) / width,
-      (usableBottom - usableTop) / height,
-    ),
+    // The orthographic framing fits a sphere against the shorter axis.
+    fit:
+      Math.min(usableRight - usableLeft, usableBottom - usableTop) /
+      Math.min(width, height),
   };
 }

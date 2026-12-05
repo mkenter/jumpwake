@@ -11,6 +11,17 @@ describe('JumpwakeLogo', () => {
     },
   );
 
+  it('includes the tagline in the full lockup and describes the compact badge', () => {
+    const { rerender } = render(<JumpwakeLogo withTagline />);
+    expect(screen.getByText('INTERSTELLAR ATLAS')).toBeVisible();
+
+    rerender(<JumpwakeLogo variant="compact" withTagline />);
+    expect(screen.queryByText('INTERSTELLAR ATLAS')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Jumpwake' }),
+    ).toHaveAccessibleDescription('Interstellar Atlas');
+  });
+
   it('leaves the linked brand with one accessible name when decorative', () => {
     render(
       <a href="/" aria-label="Jumpwake home">

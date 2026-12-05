@@ -595,7 +595,8 @@ test('markers stay outside bodies as zoom changes', async ({ page }) => {
   const initialMarker = (await marker.boundingBox())!;
   const initialTarget = (await target.boundingBox())!;
   await canvas.focus();
-  for (let i = 0; i < 12; i++) await page.keyboard.press('+');
+  // Stay below the zoom ceiling so the same number of steps can reverse it.
+  for (let i = 0; i < 8; i++) await page.keyboard.press('+');
   await expect
     .poll(async () => (await target.boundingBox())!.width)
     .toBeGreaterThan(initialTarget.width + 10);
@@ -604,7 +605,7 @@ test('markers stay outside bodies as zoom changes', async ({ page }) => {
   expect(zoomedMarker.width).toBeGreaterThanOrEqual(initialMarker.width);
   expect(zoomedMarker.width).toBeLessThan(24);
   expect(zoomedMarker.y + zoomedMarker.height).toBeLessThan(zoomedTarget.y + 8);
-  for (let i = 0; i < 12; i++) await page.keyboard.press('-');
+  for (let i = 0; i < 8; i++) await page.keyboard.press('-');
   await expect
     .poll(async () => (await target.boundingBox())!.width)
     .toBeCloseTo(initialTarget.width, 0);

@@ -84,7 +84,7 @@ export function EvidenceDetails({
             return (
               <li key={observation.id}>
                 <p className={styles.reportText}>{observation.description}</p>
-                <p>
+                <p className={styles.provenance}>
                   Source: {source?.description ?? 'Unknown source'} (
                   {source?.kind ?? 'type unspecified'})
                   {observation.date && <> · Date: {observation.date}</>}

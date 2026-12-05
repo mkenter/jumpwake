@@ -14,5 +14,12 @@
   margin: 0.35rem 0;
 }
 .reportText {
+  max-inline-size: 62ch;
+  text-wrap: pretty;
   white-space: pre-wrap;
+}
+.provenance {
+  color: #606c70;
+  font-size: var(--inspector-meta-size, 0.85rem);
+  line-height: 1.4;
 }
