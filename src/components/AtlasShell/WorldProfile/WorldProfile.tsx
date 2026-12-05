@@ -110,7 +110,7 @@ export function WorldProfile({
         <h3>World profile</h3>
         <div className={styles.code} aria-label="Compact world profile">
           {slots.slice(0, 8).map((slot, index) => (
-            <span key={slot.field}>
+            <span className={styles.codeCell} key={slot.field}>
               {index === 7 && <span aria-hidden="true">-</span>}
               <span
                 role="img"
@@ -123,7 +123,10 @@ export function WorldProfile({
           ))}
         </div>
         <p className={styles.legend}>
-          ● Established · ◇ Uncertain · ! Disputed · ? Unknown
+          <span>● Established</span>
+          <span>◇ Uncertain</span>
+          <span>! Disputed</span>
+          <span>? Unknown</span>
         </p>
         <p>
           Gas giant:{' '}
@@ -134,7 +137,7 @@ export function WorldProfile({
               : `${slots[8]!.symbol} (${slots[8]!.status})`}
         </p>
       </section>
-      <p>{profileContext(slots)}</p>
+      <p className={styles.description}>{profileContext(slots)}</p>
       <details className={styles.details}>
         <summary>World details</summary>
         <dl>

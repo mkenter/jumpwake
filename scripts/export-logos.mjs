@@ -15,12 +15,14 @@ try {
   const directory = new URL('../public/brand/', import.meta.url);
   await mkdir(directory, { recursive: true });
   for (const variant of ['full', 'compact']) {
-    const svg = renderToStaticMarkup(createElement(JumpwakeLogo, { variant }))
+    const svg = renderToStaticMarkup(
+      createElement(JumpwakeLogo, { variant, withTagline: variant === 'full' }),
+    )
       .replace(/ class="[^"]*"/g, '')
       .replace(
         '<svg ',
         variant === 'full'
-          ? '<svg width="1320" height="296" '
+          ? '<svg width="1320" height="408" '
           : '<svg width="580" height="248" ',
       );
     await writeFile(new URL(`jumpwake-${variant}.svg`, directory), `${svg}\n`);

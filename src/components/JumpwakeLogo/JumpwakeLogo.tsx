@@ -1,9 +1,12 @@
 import clsx from 'clsx';
+import { useId } from 'react';
+import { jumpwakeTagline } from './brand';
 import styles from './JumpwakeLogo.module.css';
 
 type JumpwakeLogoProps = {
   variant?: 'full' | 'compact';
   decorative?: boolean;
+  withTagline?: boolean;
   className?: string | undefined;
 };
 
@@ -74,20 +77,26 @@ function Wing() {
 export function JumpwakeLogo({
   variant = 'full',
   decorative = false,
+  withTagline = false,
   className,
 }: JumpwakeLogoProps) {
+  const descriptionId = useId();
+  const full = variant === 'full';
+  const showTagline = full && withTagline;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox={variant === 'full' ? '0 0 1320 296' : '370 24 580 248'}
+      viewBox={full ? `0 0 1320 ${showTagline ? 408 : 296}` : '370 24 580 248'}
       className={clsx(styles.logo, className)}
       role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : 'Jumpwake'}
+      aria-describedby={decorative ? undefined : descriptionId}
       aria-hidden={decorative || undefined}
       focusable="false"
     >
       {!decorative && <title>Jumpwake J/W monogram</title>}
-      {variant === 'full' && (
+      {!decorative && <desc id={descriptionId}>{jumpwakeTagline}</desc>}
+      {full && (
         <g data-part="ornament">
           <Wing />
           <g transform="translate(1320 0) scale(-1 1)">
@@ -96,6 +105,24 @@ export function JumpwakeLogo({
         </g>
       )}
       <Badge />
+      {showTagline && (
+        <g data-part="tagline">
+          <rect x="296" y="313" width="728" height="78" fill="#f5f4ef" />
+          <text
+            x="660"
+            y="369"
+            fill="#354248"
+            textAnchor="middle"
+            fontFamily="Avenir Next, Avenir, Segoe UI, sans-serif"
+            fontSize="49"
+            fontWeight="600"
+            textLength="650"
+            lengthAdjust="spacing"
+          >
+            {jumpwakeTagline.toUpperCase()}
+          </text>
+        </g>
+      )}
     </svg>
   );
 }
