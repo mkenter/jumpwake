@@ -11,3 +11,7 @@ test-results/
 *.local
 /.references/
 docs/
+
+# Local Impeccable tooling
+/.agents/skills/impeccable/
+/.codex/hooks.json
