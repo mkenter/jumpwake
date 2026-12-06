@@ -127,6 +127,8 @@ export function profileContext(slots: readonly ProfileSlot[]): string {
   const phrases: string[] = [];
   if (known('size') === 0)
     phrases.push('The records describe a small body or belt.');
+  else if (typeof known('size') === 'number')
+    phrases.push('The records describe a world.');
   if (known('atmosphere') === 0)
     phrases.push('The acquired reports describe no atmosphere.');
   else if (known('atmosphere') === 1)
@@ -135,11 +137,41 @@ export function profileContext(slots: readonly ProfileSlot[]): string {
     phrases.push('The acquired records describe an uninhabited world.');
   else if (typeof known('population') === 'number')
     phrases.push('The acquired records describe a populated world.');
+  const atmosphere = known('atmosphere');
+  if (typeof atmosphere === 'number' && atmosphere > 1) {
+    const descriptions = [
+      'very thin',
+      'very thin',
+      'thin',
+      'thin',
+      'standard',
+      'standard',
+      'dense',
+      'dense',
+      'exotic',
+      'corrosive',
+      'insidious',
+      'dense',
+      'unusual',
+      'thin',
+    ];
+    phrases.push(
+      `The acquired reports describe a ${descriptions[atmosphere - 2]} atmosphere.`,
+    );
+  }
+  const hydrographics = known('hydrographics');
   if (
-    typeof known('atmosphere') === 'number' &&
-    (known('atmosphere') as number) > 1
+    typeof hydrographics === 'number' &&
+    typeof known('size') === 'number' &&
+    (known('size') as number) > 0
   )
-    phrases.push('An atmosphere has been reported.');
+    phrases.push(
+      hydrographics === 0
+        ? 'No surface water coverage is recorded.'
+        : hydrographics === 10
+          ? 'Surface water coverage is nearly complete.'
+          : `Surface water coverage is approximately ${hydrographics * 10}%.`,
+    );
   return (
     phrases.join(' ') ||
     'Consult the acquired reports for context about this place.'

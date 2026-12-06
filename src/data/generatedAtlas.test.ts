@@ -9,6 +9,47 @@ import { createGeneratedAtlas } from './generatedAtlas';
 import * as systemGenerator from '../engine/system';
 
 describe('generated opening', () => {
+  it('materializes distinct deterministic names and discloses them only with their evidence', () => {
+    const worldNames = new Set<string>();
+    for (let i = 0; i < 200; i++) {
+      const opening = createGeneratedAtlas(String(i));
+      expect(createGeneratedAtlas(String(i))).toEqual(opening);
+      const { system, knowledge, context } = opening;
+      expect(new Set(system.places.map((place) => place.name)).size).toBe(
+        system.places.length,
+      );
+      worldNames.add(
+        system.places.find((place) => place.id === system.mainWorld)!.name!,
+      );
+      for (const place of system.places) {
+        const subject = [
+          ...knowledge.subjects,
+          ...(context.disclosures![0]!.change.subjects ?? []),
+        ].find((item) => item.objective === place.id)!;
+        const claims =
+          place.kind === 'moon'
+            ? context.disclosures![0]!.change.claims!
+            : knowledge.claims;
+        expect(
+          claims.find(
+            (claim) => claim.subject === subject.id && claim.field === 'name',
+          ),
+        ).toMatchObject({
+          value: place.name,
+          evidence: [
+            place.id === system.mainWorld
+              ? 'public-survey'
+              : `survey-${subject.id}`,
+          ],
+        });
+        if (place.kind === 'moon')
+          expect(
+            JSON.stringify(projectAtlas(knowledge, context)),
+          ).not.toContain(place.name);
+      }
+    }
+    expect(worldNames.size).toBeGreaterThan(150);
+  });
   it('publishes every major body with its materialized position and parent, and consults actual satellites', () => {
     let sparse = false;
     let rich = false;
@@ -98,6 +139,7 @@ describe('generated opening', () => {
     const alternate = structuredClone(context);
     for (const claim of alternate.disclosures![0]!.change.claims ?? [])
       if (claim.field === 'position') claim.value = [1e10, -1e10, 100];
+      else if (claim.field === 'name') claim.value = 'Undisclosed secret';
     const view = projectAtlas(knowledge, context);
     expect(projectAtlas(knowledge, alternate)).toEqual(view);
     expect(layoutAtlas(projectAtlas(knowledge, alternate))).toEqual(

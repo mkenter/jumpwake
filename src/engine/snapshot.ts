@@ -82,6 +82,7 @@ export function validateSnapshot(
   const places = system.places;
   const ids = new Set<string>();
   const stars = new Set<string>();
+  const names = new Set<string>();
   for (const place of system.places) {
     if (
       !object(place) ||
@@ -93,6 +94,11 @@ export function validateSnapshot(
       !position(place.position)
     )
       throw new Error('Invalid system place');
+    if (system.generatorVersion === SYSTEM_GENERATOR_VERSION) {
+      if (!text(place.name) || names.has(place.name))
+        throw new Error('Invalid or duplicate system place name');
+      names.add(place.name);
+    }
     ids.add(place.id);
     if (place.kind === 'star') stars.add(place.id);
   }
@@ -132,7 +138,10 @@ export function validateSnapshot(
     )
       throw new Error('Incomplete system topology');
   } else {
-    if (system.generatorVersion !== SYSTEM_GENERATOR_VERSION)
+    if (
+      system.generatorVersion !== '2' &&
+      system.generatorVersion !== SYSTEM_GENERATOR_VERSION
+    )
       throw new Error('Unsupported system generator version');
     const byId = new Map(places.map((place) => [place.id, place]));
     const primary = places.find((place) => place.kind === 'star');

@@ -1,3 +1,4 @@
+import { createGeneratedAtlas } from '../src/data/generatedAtlas';
 import { expect, test } from '@playwright/test';
 import { openIndex, openInspector, openChartControls } from './atlas-controls';
 
@@ -199,7 +200,13 @@ test('legacy URLs and stored planner data leave the atlas unchanged', async ({
   });
   await page.goto('/');
   await expect(
-    page.getByTestId('atlas-scene').getByText('Main world'),
+    page
+      .getByTestId('atlas-scene')
+      .getByText(
+        createGeneratedAtlas('legacy-test-seed').system.places.find(
+          (place) => place.kind === 'world',
+        )!.name!,
+      ),
   ).toBeVisible();
   const baseline = await page.locator('main').innerText();
   for (const url of [
@@ -209,7 +216,13 @@ test('legacy URLs and stored planner data leave the atlas unchanged', async ({
   ]) {
     await page.goto(url);
     await expect(
-      page.getByTestId('atlas-scene').getByText('Main world'),
+      page
+        .getByTestId('atlas-scene')
+        .getByText(
+          createGeneratedAtlas('legacy-test-seed').system.places.find(
+            (place) => place.kind === 'world',
+          )!.name!,
+        ),
     ).toBeVisible();
     expect(await page.locator('main').innerText()).toBe(baseline);
   }

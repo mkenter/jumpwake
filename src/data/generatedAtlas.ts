@@ -31,14 +31,7 @@ export function createGeneratedAtlas(seed: string) {
               : `planet-${++planet}`;
     ids.set(place.id, key as KnowledgeId);
   }
-  const label = (place: SystemPlace) => {
-    const key = ids.get(place.id)!;
-    if (place.id === star.id) return 'Primary star';
-    if (place.id === system.mainWorld) return 'Main world';
-    if (place.kind === 'gasGiant') return `Gas giant ${key.split('-').at(-1)}`;
-    if (place.kind === 'moon') return `Satellite ${key.split('-').at(-1)}`;
-    return `Planet ${key.split('-').at(-1)}`;
-  };
+  const label = (place: SystemPlace) => place.name!;
   const subjectRecords = (places: readonly SystemPlace[]) =>
     places.map((place) => ({ id: ids.get(place.id)!, objective: place.id }));
   const observationId = (place: SystemPlace) => `survey-${ids.get(place.id)!}`;
@@ -47,7 +40,7 @@ export function createGeneratedAtlas(seed: string) {
       id: observationId(place),
       source,
       subject: ids.get(place.id)!,
-      description: `${source === 'record' ? 'Local record' : 'Public survey'} of ${label(place).toLowerCase()}.`,
+      description: `${source === 'record' ? 'Local record' : 'Public survey'} of ${label(place)}.`,
     }));
   const claims = (places: readonly SystemPlace[]): Claim[] =>
     places.flatMap((place) => {
@@ -91,14 +84,13 @@ export function createGeneratedAtlas(seed: string) {
       }));
   };
   const profile = system.profile.characteristics;
-  const environment = `${profile.size === 0 ? 'A small body' : 'A world'}, ${profile.atmosphere === 0 ? 'without an atmosphere' : profile.atmosphere === 1 ? 'with a trace atmosphere' : `with atmosphere rating ${profile.atmosphere}`}; hydrographics rating ${profile.hydrographics}. ${profile.population === 0 ? 'Uninhabited' : `Population rating ${profile.population}`}; government ${profile.government}, law ${profile.lawLevel}, technology ${profile.techLevel}, starport ${profile.starport}.`;
   const publicObservations = observations(major, 'survey').map((observation) =>
     observation.subject === world
       ? {
           ...observation,
           id: 'public-survey',
           presentation: 'mechanical-summary' as const,
-          description: `Public survey of the main world. ${environment}`,
+          description: `Public survey of ${label(system.places.find((place) => place.id === system.mainWorld)!)}.`,
         }
       : observation,
   );
