@@ -127,6 +127,21 @@ export function AtlasShell({
   const pendingLocation = useRef<KnowledgeId | null>(null);
   const placed = new Set(layoutAtlas(view).bodies.map((body) => body.id));
   const current = view.subjects.find((subject) => subject.id === selected);
+  const currentKinds = new Set(
+    current?.claims
+      .filter((claim) => claim.field === 'kind')
+      .map((claim) => claim.value),
+  );
+  const kindDescriptions: Record<string, string> = {
+    star: 'The records identify this place as a star.',
+    secondary: 'The records identify this place as a planet.',
+    gasGiant: 'The records identify this place as a gas giant.',
+    moon: 'The records identify this place as a satellite.',
+  };
+  const kindContext =
+    currentKinds.size === 1
+      ? kindDescriptions[String([...currentKinds][0])]
+      : undefined;
   const location = view.subjects.find((subject) => subject.id === declared);
   const disclosures = context.disclosures ?? [];
   const localSources = eligibleLocalSources(disclosureState, disclosures)
@@ -184,6 +199,25 @@ export function AtlasShell({
   }
   const label = (subject: AtlasView['subjects'][number]) =>
     subjectLabel(subject, view.subjects);
+  const knownStars = view.subjects.filter((subject) => {
+    const kinds = new Set(
+      subject.claims
+        .filter((claim) => claim.field === 'kind')
+        .map((claim) => claim.value),
+    );
+    return kinds.size === 1 && kinds.has('star');
+  });
+  const star = knownStars.length === 1 ? knownStars[0] : undefined;
+  const knownOrbiters = star
+    ? view.subjects.filter((subject) =>
+        view.relationships.some(
+          (relation) =>
+            relation.kind === 'orbits' &&
+            relation.from === subject.id &&
+            relation.to === star.id,
+        ),
+      )
+    : [];
   const search = query.trim().toLocaleLowerCase();
   const filtered = view.subjects.filter(
     (subject) =>
@@ -404,6 +438,14 @@ export function AtlasShell({
               ×
             </button>
           </div>
+          {star && (
+            <p>
+              Known system around {label(star)}.{' '}
+              {knownOrbiters.length > 0
+                ? `Recorded orbiting bodies: ${knownOrbiters.map(label).join(', ')}.`
+                : 'No orbiting bodies recorded.'}
+            </p>
+          )}
           <label htmlFor="atlas-search">Search the index</label>
           <input
             ref={searchInput}
@@ -557,6 +599,7 @@ export function AtlasShell({
                   on.
                 </p>
               )}
+              {kindContext && <p>{kindContext}</p>}
               {(current.claims.some(
                 (claim) => claim.field === 'kind' && claim.value === 'world',
               ) ||

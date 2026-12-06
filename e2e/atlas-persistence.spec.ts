@@ -2,17 +2,27 @@ import { expect, test } from '@playwright/test';
 import { openIndex, openInspector } from './atlas-controls';
 import { createGeneratedAtlas } from '../src/data/generatedAtlas';
 
-test('restores reports, consultation, declaration and a disputed partial profile together', async ({
-  page,
-}) => {
-  const seed = Array.from({ length: 100 }, (_, i) => String(i)).find((value) =>
-    createGeneratedAtlas(value).system.places.some(
-      (place) => place.kind === 'moon',
-    ),
-  )!;
+const seed = Array.from({ length: 100 }, (_, i) => String(i)).find((value) =>
+  createGeneratedAtlas(value).system.places.some(
+    (place) => place.kind === 'moon',
+  ),
+)!;
+const opening = createGeneratedAtlas(seed);
+const worldName = opening.system.places.find(
+  (place) => place.id === opening.system.mainWorld,
+)!.name!;
+const moonName = opening.system.places.find(
+  (place) => place.kind === 'moon',
+)!.name!;
+test.beforeEach(async ({ page }) => {
   await page.addInitScript((value) => {
     Object.defineProperty(crypto, 'randomUUID', { value: () => value });
   }, seed);
+});
+
+test('restores reports, consultation, declaration and a disputed partial profile together', async ({
+  page,
+}) => {
   await page.goto('/');
   await openIndex(page);
   await page
@@ -73,7 +83,7 @@ test('restores reports, consultation, declaration and a disputed partial profile
   await openIndex(page);
   await page
     .getByRole('region', { name: 'Known places' })
-    .getByRole('button', { name: 'Main world' })
+    .getByRole('button', { name: worldName })
     .click();
   await page.getByRole('button', { name: 'Set as declared location' }).click();
   await openIndex(page);
@@ -83,11 +93,11 @@ test('restores reports, consultation, declaration and a disputed partial profile
   await openIndex(page);
   await page
     .getByRole('region', { name: 'Known places' })
-    .getByRole('button', { name: 'Satellite 1' })
+    .getByRole('button', { name: moonName, exact: true })
     .click();
   await page.getByText('Reports & sources', { exact: true }).click();
   await expect(
-    page.getByText('Local record of satellite 1.').first(),
+    page.getByText(`Local record of ${moonName}.`).first(),
   ).toBeVisible();
 });
 
@@ -97,7 +107,7 @@ test('aborted writes never publish the change and retain the report for retry', 
   await page.goto('/');
   await expect(
     page.getByText('Declared location:', { exact: false }),
-  ).toContainText('Main world');
+  ).toContainText(worldName);
   await page.evaluate(() => {
     const original = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (...args) {
@@ -141,12 +151,12 @@ test('stale tabs must reload before retrying and preserve the winning revision',
   await page.goto('/');
   await expect(
     page.getByText('Declared location:', { exact: false }),
-  ).toContainText('Main world');
+  ).toContainText(worldName);
   const other = await context.newPage();
   await other.goto('/');
   await expect(
     other.getByText('Declared location:', { exact: false }),
-  ).toContainText('Main world');
+  ).toContainText(worldName);
   await openIndex(page);
   await page.getByLabel('Declare an unlisted place').fill('First');
   await page.getByRole('button', { name: 'Declare new place' }).click();
@@ -159,7 +169,7 @@ test('stale tabs must reload before retrying and preserve the winning revision',
   await expect(other.getByText(/changed in another tab/)).toBeVisible();
   await expect(
     other.getByText('Declared location:', { exact: false }),
-  ).toContainText('Main world');
+  ).toContainText(worldName);
   await expect(
     other.getByRole('button', { name: 'Declare new place' }),
   ).toBeDisabled();
@@ -187,7 +197,7 @@ test('incompatible stored data is preserved and startup offers a retry', async (
   await page.goto('/');
   await expect(
     page.getByText('Declared location:', { exact: false }),
-  ).toContainText('Main world');
+  ).toContainText(worldName);
   await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const req = indexedDB.open('jumpwake-atlas');

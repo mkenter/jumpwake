@@ -13,15 +13,29 @@ const rich = seeds.find((seed) => {
     places.some((place) => place.kind === 'moon')
   );
 })!;
+const uninhabited = seeds.find(
+  (seed) =>
+    createGeneratedAtlas(seed).system.profile.characteristics.population === 0,
+)!;
 
 for (const [name, seed] of [
   ['sparse', sparse],
   ['rich', rich],
+  ['uninhabited', uninhabited],
 ] as const) {
   test(`${name} generated opening displays major geography and consults its record`, async ({
     page,
   }) => {
     const opening = createGeneratedAtlas(seed);
+    const worldName = opening.system.places.find(
+      (place) => place.id === opening.system.mainWorld,
+    )!.name!;
+    const starName = opening.system.places.find(
+      (place) => place.kind === 'star',
+    )!.name!;
+    const moonName = opening.system.places.find(
+      (place) => place.kind === 'moon',
+    )?.name;
     await page.addInitScript((value) => {
       Object.defineProperty(crypto, 'randomUUID', { value: () => value });
     }, seed);
@@ -29,19 +43,21 @@ for (const [name, seed] of [
 
     await expect(
       page.getByText('Declared location:', { exact: false }),
-    ).toContainText('Main world');
+    ).toContainText(worldName);
     const scene = page.getByTestId('atlas-scene');
+    await expect(scene.getByText(starName, { exact: true })).toBeVisible();
     await expect(
-      scene.getByText('Primary star', { exact: true }),
+      page.getByRole('heading', { name: worldName, exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: 'Main world', exact: true }),
-    ).toBeVisible();
-    const star = scene.getByText('Primary star', { exact: true });
+    if (name === 'uninhabited')
+      await expect(
+        page.getByText(/records describe an uninhabited world/),
+      ).toBeVisible();
+    const star = scene.getByText(starName, { exact: true });
     await openIndex(page);
     await page
       .getByRole('region', { name: 'Known places' })
-      .getByRole('button', { name: 'Primary star', exact: true })
+      .getByRole('button', { name: starName, exact: true })
       .click();
     await expect(star).toBeVisible();
     const box = await scene.getByTestId('selected-marker').boundingBox();
@@ -49,19 +65,23 @@ for (const [name, seed] of [
     await scene.getByLabel('Atlas camera', { exact: false }).focus();
     await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
     await expect(
-      page.getByRole('heading', { name: 'Primary star', exact: true }),
+      page.getByRole('heading', { name: starName, exact: true }),
     ).toBeFocused();
     await openIndex(page);
     const known = page.getByRole('region', { name: 'Known places' });
+    await expect(
+      known.getByText(`Known system around ${starName}.`, { exact: false }),
+    ).toBeVisible();
     for (const claim of opening.knowledge.claims.filter(
       (claim) => claim.field === 'name',
     ))
       await expect(
         known.getByRole('button', { name: String(claim.value), exact: true }),
       ).toBeVisible();
-    await expect(
-      known.getByRole('button', { name: 'Satellite 1', exact: true }),
-    ).toHaveCount(0);
+    if (moonName)
+      await expect(
+        known.getByRole('button', { name: moonName, exact: true }),
+      ).toHaveCount(0);
     await page
       .getByRole('button', { name: 'Consult Local survey record' })
       .click();
@@ -70,16 +90,14 @@ for (const [name, seed] of [
     ).toBeDisabled();
     if (name === 'rich') {
       await expect(
-        known.getByRole('button', { name: 'Satellite 1', exact: true }),
+        known.getByRole('button', { name: moonName!, exact: true }),
       ).toBeVisible();
-      await known
-        .getByRole('button', { name: 'Satellite 1', exact: true })
-        .click();
-      const inspector = page.getByRole('region', { name: 'Satellite 1' });
+      await known.getByRole('button', { name: moonName!, exact: true }).click();
+      const inspector = page.getByRole('region', { name: moonName! });
       await inspector.getByText('Reports & sources').click();
       await expect(
         inspector
-          .getByText('Local record of satellite 1.', { exact: false })
+          .getByText(`Local record of ${moonName}.`, { exact: false })
           .first(),
       ).toBeVisible();
       await inspector
@@ -87,7 +105,7 @@ for (const [name, seed] of [
         .click();
       await expect(
         page.getByText('Declared location:', { exact: false }),
-      ).toContainText('Satellite 1');
+      ).toContainText(moonName!);
     }
     await openChartControls(page);
     await page.getByRole('button', { name: 'View wider atlas' }).click();
@@ -104,7 +122,7 @@ test('opens when randomUUID is unavailable', async ({ page }) => {
   await page.goto('/');
   await expect(
     page.getByText('Declared location:', { exact: false }),
-  ).toContainText('Main world');
+  ).toBeVisible();
 });
 
 test('a no-starport opening retains a usable map and survey', async ({

@@ -11,6 +11,12 @@ function snapshots(): [AtlasSnapshot, AtlasSnapshot] {
       const system = createGeneratedAtlas(value).system;
       return (
         system.places.some((place) => place.kind === 'moon') &&
+        system.relationships.some(
+          (relation) =>
+            relation.from === system.mainWorld &&
+            system.places.find((place) => place.id === relation.to)?.kind ===
+              'star',
+        ) &&
         system.places.length < 19 &&
         system.relationships.filter(
           (relation) =>
@@ -80,7 +86,12 @@ function snapshots(): [AtlasSnapshot, AtlasSnapshot] {
         ...place,
         position: [999, -500, 250] as const,
       })),
-      { id: secret, kind: 'moon', position: [999, -500, 250] },
+      {
+        id: secret,
+        kind: 'moon',
+        name: 'Secret designation',
+        position: [999, -500, 250],
+      },
     ],
     relationships: [
       ...second.system.relationships,
@@ -89,6 +100,17 @@ function snapshots(): [AtlasSnapshot, AtlasSnapshot] {
   };
   return [first, second];
 }
+
+const reference = snapshots()[0];
+const worldName = reference.system.places.find(
+  (place) => place.id === reference.system.mainWorld,
+)!.name!;
+const starName = reference.system.places.find(
+  (place) => place.kind === 'star',
+)!.name!;
+const moonName = reference.system.places.find(
+  (place) => place.kind === 'moon',
+)!.name!;
 
 async function install(page: Page, snapshot: AtlasSnapshot) {
   await page.goto('/');
@@ -116,7 +138,7 @@ async function install(page: Page, snapshot: AtlasSnapshot) {
 async function recordSize(page: Page, source: string, value: string) {
   await page
     .getByRole('combobox', { name: 'Subject', exact: true })
-    .selectOption({ label: 'Main world' });
+    .selectOption({ label: worldName });
   await page.getByLabel('Source description').fill(source);
   await page
     .getByLabel('Original report')
@@ -174,20 +196,16 @@ test('hidden objective differences do not change the production atlas before or 
     const observations = [await visibleState(page)];
     const starLabel = page
       .getByTestId('atlas-scene')
-      .getByText('Primary star', { exact: true });
+      .getByText(starName, { exact: true });
     await expect(starLabel).toBeVisible();
     const starBox = (await starLabel.boundingBox())!;
     await page.mouse.click(starBox.x - 22, starBox.y + 9);
-    await expect(
-      page.getByRole('heading', { name: 'Primary star' }),
-    ).toBeFocused();
+    await expect(page.getByRole('heading', { name: starName })).toBeFocused();
     await page
-      .getByRole('region', { name: 'Primary star' })
-      .getByRole('button', { name: 'Main world' })
+      .getByRole('region', { name: starName })
+      .getByRole('button', { name: worldName })
       .click();
-    await expect(
-      page.getByRole('heading', { name: 'Main world' }),
-    ).toBeFocused();
+    await expect(page.getByRole('heading', { name: worldName })).toBeFocused();
     await openIndex(page);
     await page
       .getByRole('button', { name: 'Consult Local survey record' })
@@ -198,7 +216,7 @@ test('hidden objective differences do not change the production atlas before or 
     await page.getByText('Record a report', { exact: true }).click();
     await page
       .getByRole('combobox', { name: 'Subject', exact: true })
-      .selectOption({ label: 'Main world' });
+      .selectOption({ label: worldName });
     await recordSize(page, 'Traveller', '0');
     await openInspector(page);
     await expect(
@@ -212,7 +230,7 @@ test('hidden objective differences do not change the production atlas before or 
     await openIndex(page);
     await page
       .getByRole('combobox', { name: 'Subject', exact: true })
-      .selectOption({ label: 'Main world' });
+      .selectOption({ label: worldName });
     await page.getByLabel('Source description').fill('Census');
     await page.getByLabel('Source type').selectOption('survey');
     await page.getByLabel('Original report').fill('No inhabitants.');
@@ -271,15 +289,18 @@ test('hidden objective differences do not change the production atlas before or 
     expect(restoredView.accessibility).toContain('img "Atmosphere: unknown"');
     expect(restoredView.accessibility).toContain('No inhabitants.');
     expect(restoredView.accessibility).not.toContain('secret-body');
+    expect(restoredView.accessibility).not.toContain('Secret designation');
     observations.push(restoredView);
     await openIndex(page);
-    await page.getByRole('searchbox').fill('Satellite');
+    await page.getByRole('searchbox').fill(moonName);
     await expect(
       page
         .getByRole('region', { name: 'Known places' })
-        .getByRole('button', { name: 'Satellite 1' }),
+        .getByRole('button', { name: moonName, exact: true }),
     ).toBeVisible();
     await page.getByRole('searchbox').fill('secret-body');
+    await expect(page.getByText('No known places match.')).toBeVisible();
+    await page.getByRole('searchbox').fill('Secret designation');
     await expect(page.getByText('No known places match.')).toBeVisible();
     states.push(observations);
     await context.close();
@@ -311,17 +332,17 @@ test('keyboard inspection and discovery survive graphics loss and backup restore
   ).toBeDisabled();
   const secondary = page
     .getByRole('region', { name: 'Known places' })
-    .getByRole('button', { name: 'Satellite 1' });
+    .getByRole('button', { name: moonName, exact: true });
   await openIndex(page);
   await secondary.focus();
   await page.keyboard.press('Enter');
   await expect(
-    page.getByRole('heading', { name: 'Satellite 1' }),
+    page.getByRole('heading', { name: moonName, exact: true }),
   ).toBeFocused();
   await page.getByText('Reports & sources', { exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(
-    page.getByText('Local record of satellite 1.').first(),
+    page.getByText(`Local record of ${moonName}.`).first(),
   ).toBeVisible();
   await openBackup(page);
   const downloadPromise = page.waitForEvent('download');
@@ -356,12 +377,12 @@ test('keyboard inspection and discovery survive graphics loss and backup restore
   await secondary.focus();
   await page.keyboard.press('Enter');
   await expect(
-    page.getByRole('heading', { name: 'Satellite 1' }),
+    page.getByRole('heading', { name: moonName, exact: true }),
   ).toBeFocused();
   await page.getByText('Reports & sources', { exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(
-    page.getByText('Local record of satellite 1.').first(),
+    page.getByText(`Local record of ${moonName}.`).first(),
   ).toBeVisible();
   await openIndex(page);
   await page.getByText('Record a report', { exact: true }).focus();

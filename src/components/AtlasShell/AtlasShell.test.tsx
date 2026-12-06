@@ -687,11 +687,45 @@ describe('evidence link validation', () => {
 });
 
 describe('world profile presentation', () => {
+  it('summarizes only recorded system bodies and keeps undisclosed names out of search', async () => {
+    const { createGeneratedAtlas } = await import('../../data/generatedAtlas');
+    const seed = Array.from({ length: 100 }, (_, i) => String(i)).find(
+      (value) =>
+        createGeneratedAtlas(value).system.places.some(
+          (place) => place.kind === 'moon',
+        ),
+    )!;
+    const { system, knowledge, context } = createGeneratedAtlas(seed);
+    const star = system.places.find((place) => place.kind === 'star')!;
+    const moon = system.places.find((place) => place.kind === 'moon')!;
+    expect(moon).toBeDefined();
+    render(<AtlasShell knowledge={knowledge} context={context} />);
+    openIndex();
+    const index = within(screen.getByRole('region', { name: 'Known places' }));
+    expect(
+      index.getByText(new RegExp(`Known system around ${star.name}`)),
+    ).toBeInTheDocument();
+    expect(index.queryByText(new RegExp(moon.name!))).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search the index'), {
+      target: { value: moon.name },
+    });
+    expect(index.getByText('No known places match.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search the index'), {
+      target: { value: '' },
+    });
+    fireEvent.click(
+      index.getByRole('button', { name: 'Consult Local survey record' }),
+    );
+    expect(index.getByRole('button', { name: moon.name! })).toBeInTheDocument();
+  });
   it('shows the generated survey compactly and retains evidence behind independent disclosures', async () => {
     const { createGeneratedAtlas } = await import('../../data/generatedAtlas');
-    const { knowledge, context } = createGeneratedAtlas('13');
+    const { system, knowledge, context } = createGeneratedAtlas('13');
     render(<AtlasShell knowledge={knowledge} context={context} />);
-    const inspector = screen.getByRole('region', { name: 'Main world' });
+    const worldName = system.places.find(
+      (place) => place.id === system.mainWorld,
+    )!.name!;
+    const inspector = screen.getByRole('region', { name: worldName });
     const profile = within(inspector).getByRole('region', {
       name: 'World profile',
     });
@@ -719,7 +753,7 @@ describe('world profile presentation', () => {
     ).toBeGreaterThan(0);
     fireEvent.click(within(inspector).getByText('Reports & sources'));
     expect(
-      within(reports).getAllByText(/Public survey of the main world/).length,
+      within(reports).getAllByText(`Public survey of ${worldName}.`).length,
     ).toBeGreaterThan(0);
   });
 

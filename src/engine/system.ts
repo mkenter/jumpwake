@@ -4,11 +4,13 @@ import {
   type GeneratedWorldCharacteristics,
 } from './worldCharacteristics';
 
-export const SYSTEM_GENERATOR_VERSION = '2' as const;
+export const SYSTEM_GENERATOR_VERSION = '3' as const;
 export interface SystemPlace {
   readonly id: ObjectiveId;
   readonly kind: 'star' | 'world' | 'gasGiant' | 'secondary' | 'moon';
   readonly position: Position;
+  /** Absent on systems materialized by older generators. */
+  readonly name?: string;
 }
 export interface SystemRelationship {
   readonly from: ObjectiveId;
@@ -32,7 +34,7 @@ export function generateSystem(seed: string): MaterializedSystem {
   });
   // A separate versioned stream keeps topology choices independent of the profile.
   let state = 2166136261;
-  for (const char of `topology:${SYSTEM_GENERATOR_VERSION}:${seed}`.split(''))
+  for (const char of `topology:2:${seed}`.split(''))
     state = Math.imul(state ^ char.charCodeAt(0), 16777619) >>> 0;
   const next = () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -119,11 +121,95 @@ export function generateSystem(seed: string): MaterializedSystem {
       );
     }
   });
+  // Name the primary and major bodies independently of undisclosed satellites.
+  // Satellites use their parent's name and an ordinal designation.
+  const starts = [
+    'A',
+    'Bel',
+    'Cor',
+    'Dra',
+    'El',
+    'Fen',
+    'Gal',
+    'Hel',
+    'I',
+    'Kes',
+    'Lor',
+    'Mor',
+    'Nor',
+    'Or',
+    'Pra',
+    'Ren',
+    'Sol',
+    'Tal',
+    'Ur',
+    'Val',
+    'Wen',
+    'Yar',
+    'Zen',
+  ];
+  const middles = ['a', 'e', 'i', 'o', 'u', 'ae', 'en', 'ar', 'is', 'or'];
+  const ends = [
+    'dor',
+    'lis',
+    'mar',
+    'na',
+    'ris',
+    'tan',
+    'va',
+    'th',
+    'ra',
+    'nus',
+    'ven',
+    'sia',
+    'kel',
+    'den',
+  ];
+  const hash = (input: string) => {
+    let value = 2166136261;
+    for (const char of input.split(''))
+      value = Math.imul(value ^ char.charCodeAt(0), 16777619) >>> 0;
+    return value;
+  };
+  const names = new Map<ObjectiveId, string>();
+  const used = new Set<string>();
+  const major = places
+    .filter((place) => place.kind !== 'moon')
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (const place of major) {
+    let attempt = 0;
+    let name: string;
+    do {
+      const value = hash(
+        `names:${SYSTEM_GENERATOR_VERSION}:${seed}:${place.id}:${attempt++}`,
+      );
+      name = `${starts[value % starts.length]}${middles[Math.floor(value / starts.length) % middles.length]}${ends[Math.floor(value / (starts.length * middles.length)) % ends.length]}`;
+    } while (used.has(name));
+    used.add(name);
+    names.set(place.id, name);
+  }
+  for (const place of places.filter((item) => item.kind === 'moon')) {
+    const parent = relationships.find((item) => item.from === place.id)!.to;
+    const siblings = places.filter(
+      (item) =>
+        item.kind === 'moon' &&
+        relationships.some(
+          (relation) => relation.from === item.id && relation.to === parent,
+        ),
+    );
+    names.set(
+      place.id,
+      `${names.get(parent)!} ${['I', 'II'][siblings.indexOf(place)]}`,
+    );
+  }
+  const namedPlaces = places.map((place) =>
+    Object.freeze({ ...place, name: names.get(place.id)! }),
+  );
   return Object.freeze({
     generatorVersion: SYSTEM_GENERATOR_VERSION,
     mainWorld,
     profile,
-    places: Object.freeze(places),
+    places: Object.freeze(namedPlaces),
     relationships: Object.freeze(relationships),
   });
 }

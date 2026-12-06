@@ -1,6 +1,17 @@
+import { createGeneratedAtlas } from '../src/data/generatedAtlas';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { openIndex, openInspector, openBackup } from './atlas-controls';
+
+const opening = createGeneratedAtlas('13');
+const worldName = opening.system.places.find(
+  (place) => place.id === opening.system.mainWorld,
+)!.name!;
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(crypto, 'randomUUID', { value: () => '13' });
+  });
+});
 
 async function saved(page: Page) {
   return page.evaluate(async () => {
@@ -94,13 +105,13 @@ test('a stale restore cannot overwrite another tab’s changes', async ({
   await page.goto('/');
   await expect(
     page.getByText('Declared location:', { exact: false }),
-  ).toContainText('Main world');
+  ).toContainText(worldName);
   const backup = Buffer.from(JSON.stringify(await saved(page)));
   const other = await context.newPage();
   await other.goto('/');
   await expect(
     other.getByText('Declared location:', { exact: false }),
-  ).toContainText('Main world');
+  ).toContainText(worldName);
   await selectBackup(other, backup);
   await openIndex(page);
   await page.getByLabel('Declare an unlisted place').fill('Winning change');
@@ -124,7 +135,7 @@ test('invalid, oversized, incompatible and aborted restores preserve the saved a
   await page.goto('/');
   await expect(
     page.getByText('Declared location:', { exact: false }),
-  ).toContainText('Main world');
+  ).toContainText(worldName);
   const original = await saved(page);
   for (const buffer of [
     Buffer.from('{'),
@@ -155,5 +166,5 @@ test('invalid, oversized, incompatible and aborted restores preserve the saved a
   await page.reload();
   await expect(
     page.getByText('Declared location:', { exact: false }),
-  ).toContainText('Main world');
+  ).toContainText(worldName);
 });

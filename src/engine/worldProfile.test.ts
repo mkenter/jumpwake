@@ -183,4 +183,40 @@ describe('world profile from acquired claims', () => {
     ).toBe(true);
     expect(slots[0]?.symbol).toBe('X');
   });
+  it('derives context only from established, unambiguous characteristics', () => {
+    const surveyView = {
+      ...view,
+      sources: [
+        { id: 'survey', description: 'Survey', kind: 'survey' as const },
+      ],
+      observations: [
+        { id: 'survey', source: 'survey', description: 'Survey', subject },
+      ],
+    };
+    const characteristic = (
+      id: string,
+      field: string,
+      value: number,
+    ): Claim => ({ id, subject, field, value, evidence: ['survey'] });
+    const claims = [
+      characteristic('size', 'size', 5),
+      characteristic('air', 'atmosphere', 6),
+      characteristic('water', 'hydrographics', 7),
+      characteristic('population', 'population', 0),
+    ];
+    const context = profileContext(profileSlots(claims, surveyView));
+    expect(context).toContain('standard atmosphere');
+    expect(context).toContain('approximately 70%');
+    expect(context).toContain('uninhabited');
+    const disputed = profileContext(
+      profileSlots(
+        [...claims, characteristic('contradiction', 'atmosphere', 0)],
+        surveyView,
+      ),
+    );
+    expect(disputed).not.toContain('atmosphere');
+    expect(
+      profileContext(profileSlots([claim('rumour', 0, 'rumour')], view)),
+    ).not.toContain('small body');
+  });
 });

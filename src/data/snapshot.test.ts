@@ -25,6 +25,26 @@ function snapshot() {
 }
 
 describe('snapshot validation', () => {
+  it('preserves older version 2 materialized names and data through backup', () => {
+    const value = snapshot();
+    value.system.generatorVersion = '2' as never;
+    for (const place of value.system.places) delete place.name;
+    const name = value.state.knowledge.claims.find(
+      (claim) => claim.field === 'name',
+    )!;
+    name.value = 'Old survey name';
+    const original = structuredClone(value);
+    validateSnapshot(value);
+    expect(parseBackup(serializeBackup(value))).toEqual(original);
+  });
+  it('rejects missing or duplicate names in newly materialized systems', () => {
+    const missing = snapshot();
+    delete missing.system.places[0]!.name;
+    expect(() => validateSnapshot(missing)).toThrow(/name/);
+    const duplicate = snapshot();
+    duplicate.system.places[1]!.name = duplicate.system.places[0]!.name!;
+    expect(() => validateSnapshot(duplicate)).toThrow(/name/);
+  });
   it('accepts materialized facts from a different generator version without regenerating', () => {
     const value = snapshot();
     value.system.profile.version = 'older' as never;
