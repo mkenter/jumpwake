@@ -22,10 +22,26 @@
 
 .label {
   position: absolute;
+  max-width: min(13rem, 45%);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   color: #e2eff0;
   font: 12px/18px sans-serif;
   text-shadow: 0 1px 3px #000;
+}
+
+.declaredLabel {
+  color: #f4d48e;
+}
+
+.selectedLabel {
+  color: #e9e2ce;
+  font:
+    500 1.125rem/1.25 Georgia,
+    serif;
+  background: #0b1721;
+  padding-inline: 0.2rem;
 }
 
 /* Screen-space ornaments never participate in picking or scene bounds. */

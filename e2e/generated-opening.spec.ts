@@ -26,6 +26,7 @@ for (const [name, seed] of [
       Object.defineProperty(crypto, 'randomUUID', { value: () => value });
     }, seed);
     await page.goto('/');
+
     await expect(
       page.getByText('Declared location:', { exact: false }),
     ).toContainText('Main world');
@@ -36,6 +37,20 @@ for (const [name, seed] of [
     await expect(
       page.getByRole('heading', { name: 'Main world', exact: true }),
     ).toBeVisible();
+    const star = scene.getByText('Primary star', { exact: true });
+    await openIndex(page);
+    await page
+      .getByRole('region', { name: 'Known places' })
+      .getByRole('button', { name: 'Primary star', exact: true })
+      .click();
+    await expect(star).toBeVisible();
+    const box = await scene.getByTestId('selected-marker').boundingBox();
+    expect(box).not.toBeNull();
+    await scene.getByLabel('Atlas camera', { exact: false }).focus();
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await expect(
+      page.getByRole('heading', { name: 'Primary star', exact: true }),
+    ).toBeFocused();
     await openIndex(page);
     const known = page.getByRole('region', { name: 'Known places' });
     for (const claim of opening.knowledge.claims.filter(

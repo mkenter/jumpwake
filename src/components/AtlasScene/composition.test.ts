@@ -10,17 +10,17 @@ describe('chart composition', () => {
     expect(composition(chart, [left])).toEqual({
       x: 175,
       y: 0,
-      fit: 850 / 1200,
+      fit: 1,
     });
     expect(composition(chart, [right])).toEqual({
       x: -175,
       y: 0,
-      fit: 850 / 1200,
+      fit: 1,
     });
     expect(composition(chart, [left, right])).toEqual({
       x: 0,
       y: 0,
-      fit: 500 / 1200,
+      fit: 500 / 800,
     });
     expect(composition(chart, [])).toEqual({ x: 0, y: 0, fit: 1 });
     expect(composition(chart, [left, { ...right, left: 900 }]).x).toBe(25);
@@ -29,7 +29,10 @@ describe('chart composition', () => {
     const mobile = { left: 0, top: 0, right: 400, bottom: 800 };
     expect(
       composition(mobile, [{ left: 10, right: 390, top: 500, bottom: 750 }]),
-    ).toEqual({ x: 0, y: -150, fit: 0.625 });
+    ).toEqual({ x: 0, y: -150, fit: 1 });
+    expect(
+      composition(mobile, [{ left: 10, right: 390, top: 360, bottom: 750 }]),
+    ).toEqual({ x: 0, y: -220, fit: 0.9 });
     expect(
       composition(mobile, [{ left: 0, right: 400, top: 100, bottom: 800 }]),
     ).toEqual({ x: 0, y: 0, fit: 1 });

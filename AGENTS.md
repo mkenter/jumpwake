@@ -49,6 +49,9 @@ Read `README.md` for setup and current capabilities.
 
 ## Code review rules
 
+These rules apply only when acting as a code reviewer.
+They do not restrict implementation or remediation tasks.
+
 ### General review policy
 
 Perform an independent, adversarial engineering review. Assess whether the implementation is correct, complete, robust, maintainable, and consistent with its intended requirements.
@@ -106,4 +109,6 @@ Do not manufacture findings or inflate their severity. A clean review is accepta
 
 Do not claim to have executed tests that were not executed.
 
-Perform the review only. Do not modify the implementation, approve or merge the pull request, or change issue status.
+When acting as a code reviewer, do not modify the
+implementation, approve or merge the pull request,
+or change issue status.

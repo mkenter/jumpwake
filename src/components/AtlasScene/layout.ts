@@ -187,9 +187,9 @@ export function priority(kind: string): number {
 }
 
 /** A sphere fits in either dimension, even for very narrow viewports. */
-export function frameAtlas(radius: number, aspect: number) {
+export function frameAtlas(radius: number, aspect: number, padding = 1.25) {
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
-  const halfHeight = (Math.max(1, radius) * 1.25) / Math.min(1, safeAspect);
+  const halfHeight = (Math.max(1, radius) * padding) / Math.min(1, safeAspect);
   return {
     left: -halfHeight * safeAspect,
     right: halfHeight * safeAspect,

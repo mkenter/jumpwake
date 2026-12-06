@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import type { AtlasView, KnowledgeId } from '../../engine/atlas';
 import { bodyRadius, frameAtlas, layoutAtlas } from './layout';
-import { composition } from './composition';
+import { composition, type Rect } from './composition';
 import { leaderPath } from './leader';
 import styles from './AtlasScene.module.css';
 
@@ -233,8 +233,11 @@ export function AtlasScene({
       );
       dust.frustumCulled = false;
       scene.add(dust);
-      const labelEntries: { body: THREE.Object3D; label: HTMLSpanElement }[] =
-        [];
+      const labelEntries: {
+        id: KnowledgeId;
+        body: THREE.Object3D;
+        label: HTMLSpanElement;
+      }[] = [];
       for (const body of layout.bodies) {
         const color =
           body.kind.toLowerCase() === 'star'
@@ -259,8 +262,12 @@ export function AtlasScene({
         label.className = styles.label!;
         label.textContent = body.name;
         labels.append(label);
-        labelEntries.push({ body: mesh, label });
+        labelEntries.push({ id: body.id, body: mesh, label });
       }
+      const orbitGuides: {
+        from: KnowledgeId;
+        material: THREE.LineBasicMaterial;
+      }[] = [];
       for (const orbit of layout.orbits) {
         const line = new THREE.Line(
           new THREE.BufferGeometry().setFromPoints(
@@ -274,6 +281,7 @@ export function AtlasScene({
           }),
         );
         scene.add(line);
+        orbitGuides.push({ from: orbit.from, material: line.material });
       }
       const currentMarker = document.createElement('span');
       currentMarker.className = styles.currentMarker!;
@@ -325,7 +333,7 @@ export function AtlasScene({
           const width = element.clientWidth;
           const height = element.clientHeight;
           if (!width || !height) return;
-          const frame = frameAtlas(layout.radius, width / height);
+          const frame = frameAtlas(layout.radius, width / height, 1.08);
           const offset = measureComposition();
           const dx =
             (offset.x * (frame.right - frame.left)) / width / activeCamera.zoom;
@@ -340,6 +348,10 @@ export function AtlasScene({
             bottom: frame.bottom + dy,
           });
           activeCamera.updateProjectionMatrix();
+          const { selected, declared } = display.current;
+          for (const { from, material } of orbitGuides) {
+            material.opacity = from === selected ? 0.88 : 0.45;
+          }
           activeRenderer.render(scene, activeCamera);
           for (const [id, marker] of [
             [display.current.declared, currentMarker],
@@ -369,41 +381,72 @@ export function AtlasScene({
               marker.style.top = `${y - radius - 10 - size * 0.21}px`;
             }
           }
-          const occupied: {
-            left: number;
-            right: number;
-            top: number;
-            bottom: number;
-          }[] = [];
-          for (const { body, label } of labelEntries) {
+          const occupied: Rect[] = [];
+          const projected = labelEntries.flatMap(({ id, body, label }) => {
             const point = body.position.clone().project(activeCamera);
-            const x = ((point.x + 1) * width) / 2 + 22;
-            const y = ((1 - point.y) * height) / 2 - 9;
-            label.style.left = `${x}px`;
-            label.style.top = `${y}px`;
-            // Measure even previously hidden labels; visibility preserves layout measurements.
-            const box = {
-              left: x,
-              right: x + label.offsetWidth,
-              top: y,
-              bottom: y + label.offsetHeight,
-            };
-            const visible =
-              point.z >= -1 &&
-              point.z <= 1 &&
-              box.left >= 0 &&
-              box.right <= width &&
-              box.top >= 0 &&
-              box.bottom <= height &&
-              !occupied.some(
-                (other) =>
-                  box.left < other.right &&
-                  box.right > other.left &&
-                  box.top < other.bottom &&
-                  box.bottom > other.top,
+            if (
+              Math.abs(point.z) > 1 ||
+              Math.abs(point.x) > 1 ||
+              Math.abs(point.y) > 1
+            ) {
+              label.style.visibility = 'hidden';
+              return [];
+            }
+            const x = ((point.x + 1) * width) / 2;
+            const y = ((1 - point.y) * height) / 2;
+            const radius =
+              (body.userData.radius * height * activeCamera.zoom) /
+              (activeCamera.top - activeCamera.bottom);
+            const side = Math.max(8, radius + (id === selected ? 10 : 3));
+            const above = id === declared ? Math.max(side, radius + 31) : side;
+            const order = id === selected ? 0 : id === declared ? 1 : 2;
+            label.classList.toggle(styles.selectedLabel!, order === 0);
+            label.classList.toggle(styles.declaredLabel!, order === 1);
+            occupied.push({
+              left: x - side,
+              right: x + side,
+              top: y - above,
+              bottom: y + side,
+            });
+            return [{ label, x, y, side, above, order }];
+          });
+          projected.sort((first, second) => first.order - second.order);
+          for (const { label, x, y, side, above } of projected) {
+            const labelWidth = label.offsetWidth;
+            const labelHeight = label.offsetHeight;
+            const candidates: [number, number][] = [
+              [x + side + 8, y - labelHeight / 2],
+              [x - side - 8 - labelWidth, y - labelHeight / 2],
+              [x - labelWidth / 2, y + side + 5],
+              [x - labelWidth / 2, y - above - 5 - labelHeight],
+            ];
+            const box = candidates
+              .map(([left, top]) => ({
+                left,
+                top,
+                right: left + labelWidth,
+                bottom: top + labelHeight,
+              }))
+              .find(
+                (candidate) =>
+                  candidate.left >= 4 &&
+                  candidate.right <= width - 4 &&
+                  candidate.top >= 4 &&
+                  candidate.bottom <= height - 4 &&
+                  !occupied.some(
+                    (other) =>
+                      candidate.left < other.right &&
+                      candidate.right > other.left &&
+                      candidate.top < other.bottom &&
+                      candidate.bottom > other.top,
+                  ),
               );
-            label.style.visibility = visible ? 'visible' : 'hidden';
-            if (visible) occupied.push(box);
+            label.style.visibility = box ? 'visible' : 'hidden';
+            if (box) {
+              label.style.left = `${box.left}px`;
+              label.style.top = `${box.top}px`;
+              occupied.push(box);
+            }
           }
           const chart = element.getBoundingClientRect();
           const panel = display.current.inspectorOpen
@@ -430,7 +473,7 @@ export function AtlasScene({
             const x = chart.left + ((point.x + 1) * width) / 2;
             const y = chart.top + ((1 - point.y) * height) / 2;
             const radius = parseFloat(selectedMarker.style.width) / 2;
-            // Labels remain subject to label-to-label collision handling above,
+            // Labels remain subject to collision handling above,
             // but do not suppress the connection to the inspector.
             const obstacles =
               index && !index.hidden ? [index.getBoundingClientRect()] : [];

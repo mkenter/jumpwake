@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T01:28:55.861Z",
+  "title": "Jumpwake Design System",
+  "extensions": {
+    "colorMeta": {
+      "chart-navy": {
+        "role": "neutral",
+        "displayName": "Chart navy",
+        "tonalRamp": [
+          "oklch(15% 0.010 244.8)",
+          "oklch(27% 0.018 244.8)",
+          "oklch(39% 0.026 244.8)",
+          "oklch(51% 0.027 244.8)",
+          "oklch(63% 0.027 244.8)",
+          "oklch(75% 0.026 244.8)",
+          "oklch(87% 0.013 244.8)",
+          "oklch(95% 0.005 244.8)"
+        ]
+      },
+      "instrument-navy": {
+        "role": "primary",
+        "displayName": "Instrument navy",
+        "tonalRamp": [
+          "oklch(15% 0.018 246.6)",
+          "oklch(27% 0.032 246.6)",
+          "oklch(39% 0.046 246.6)",
+          "oklch(51% 0.047 246.6)",
+          "oklch(63% 0.047 246.6)",
+          "oklch(75% 0.045 246.6)",
+          "oklch(87% 0.024 246.6)",
+          "oklch(95% 0.009 246.6)"
+        ]
+      },
+      "instrument-hover": {
+        "role": "primary",
+        "displayName": "Instrument hover",
+        "tonalRamp": [
+          "oklch(15% 0.020 241.0)",
+          "oklch(27% 0.036 241.0)",
+          "oklch(39% 0.051 241.0)",
+          "oklch(51% 0.053 241.0)",
+          "oklch(63% 0.053 241.0)",
+          "oklch(75% 0.051 241.0)",
+          "oklch(87% 0.026 241.0)",
+          "oklch(95% 0.010 241.0)"
+        ]
+      },
+      "muted-gold": {
+        "role": "secondary",
+        "displayName": "Muted gold",
+        "tonalRamp": [
+          "oklch(15% 0.029 83.6)",
+          "oklch(27% 0.052 83.6)",
+          "oklch(39% 0.075 83.6)",
+          "oklch(51% 0.077 83.6)",
+          "oklch(63% 0.077 83.6)",
+          "oklch(75% 0.074 83.6)",
+          "oklch(87% 0.039 83.6)",
+          "oklch(95% 0.015 83.6)"
+        ]
+      },
+      "dark-gold": {
+        "role": "secondary",
+        "displayName": "Dark gold",
+        "tonalRamp": [
+          "oklch(15% 0.031 85.1)",
+          "oklch(27% 0.056 85.1)",
+          "oklch(39% 0.081 85.1)",
+          "oklch(51% 0.083 85.1)",
+          "oklch(63% 0.083 85.1)",
+          "oklch(75% 0.080 85.1)",
+          "oklch(87% 0.042 85.1)",
+          "oklch(95% 0.016 85.1)"
+        ]
+      },
+      "parchment": {
+        "role": "neutral",
+        "displayName": "Parchment",
+        "tonalRamp": [
+          "oklch(15% 0.006 86.4)",
+          "oklch(27% 0.010 86.4)",
+          "oklch(39% 0.015 86.4)",
+          "oklch(51% 0.016 86.4)",
+          "oklch(63% 0.016 86.4)",
+          "oklch(75% 0.015 86.4)",
+          "oklch(87% 0.008 86.4)",
+          "oklch(95% 0.003 86.4)"
+        ]
+      },
+      "light-ink": {
+        "role": "neutral",
+        "displayName": "Light ink",
+        "tonalRamp": [
+          "oklch(15% 0.012 86.5)",
+          "oklch(27% 0.021 86.5)",
+          "oklch(39% 0.031 86.5)",
+          "oklch(51% 0.031 86.5)",
+          "oklch(63% 0.031 86.5)",
+          "oklch(75% 0.030 86.5)",
+          "oklch(87% 0.016 86.5)",
+          "oklch(95% 0.006 86.5)"
+        ]
+      },
+      "panel-ink": {
+        "role": "neutral",
+        "displayName": "Panel ink",
+        "tonalRamp": [
+          "oklch(15% 0.012 229.4)",
+          "oklch(27% 0.022 229.4)",
+          "oklch(39% 0.031 229.4)",
+          "oklch(51% 0.032 229.4)",
+          "oklch(63% 0.032 229.4)",
+          "oklch(75% 0.031 229.4)",
+          "oklch(87% 0.016 229.4)",
+          "oklch(95% 0.006 229.4)"
+        ]
+      },
+      "plum": {
+        "role": "tertiary",
+        "displayName": "Plum",
+        "tonalRamp": [
+          "oklch(15% 0.019 338.7)",
+          "oklch(27% 0.035 338.7)",
+          "oklch(39% 0.050 338.7)",
+          "oklch(51% 0.051 338.7)",
+          "oklch(63% 0.051 338.7)",
+          "oklch(75% 0.049 338.7)",
+          "oklch(87% 0.026 338.7)",
+          "oklch(95% 0.010 338.7)"
+        ]
+      },
+      "focus-plum": {
+        "role": "tertiary",
+        "displayName": "Focus plum",
+        "tonalRamp": [
+          "oklch(15% 0.033 341.3)",
+          "oklch(27% 0.059 341.3)",
+          "oklch(39% 0.086 341.3)",
+          "oklch(51% 0.088 341.3)",
+          "oklch(63% 0.088 341.3)",
+          "oklch(75% 0.085 341.3)",
+          "oklch(87% 0.044 341.3)",
+          "oklch(95% 0.017 341.3)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "masthead": {
+        "displayName": "Masthead",
+        "purpose": "Tracked Jumpwake wordmark paired with the Interstellar Atlas tagline."
+      },
+      "place-title": {
+        "displayName": "Place title",
+        "purpose": "Place and panel headings."
+      },
+      "chart-label": {
+        "displayName": "Chart label",
+        "purpose": "Names beside positioned places."
+      },
+      "world-code": {
+        "displayName": "World code",
+        "purpose": "Aligned world-profile values and confidence marks."
+      },
+      "inspector-metadata": {
+        "displayName": "Inspector metadata",
+        "purpose": "Provenance and confidence legend."
+      }
+    },
+    "shadows": [
+      {
+        "name": "atlas-panel",
+        "value": "0 8px 30px #0008",
+        "purpose": "Separates parchment overlays from the chart."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "shared-lower-panel",
+        "value": "700px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Chart toolbar",
+      "kind": "nav",
+      "refersTo": "atlas-toolbar-button",
+      "description": "Controls the index, inspector, declared location, and chart framing.",
+      "html": "<div class=\"ds-tools\" role=\"group\" aria-label=\"Atlas tools\"><button class=\"ds-tool\" type=\"button\" aria-label=\"Known places &amp; search\"><span aria-hidden=\"true\">⌕</span> Places</button><button class=\"ds-tool\" type=\"button\" aria-label=\"Inspect selection\">⌖</button><button class=\"ds-tool\" type=\"button\" aria-label=\"Return to declared location\">◇</button><details class=\"ds-details\"><summary class=\"ds-tool\" aria-label=\"Chart controls\">⚙</summary><div class=\"ds-menu\"><button class=\"ds-tool\" type=\"button\">Focus selection</button><button class=\"ds-tool\" type=\"button\">View wider atlas</button></div></details></div>",
+      "css": ".ds-tool { box-sizing: border-box; min-width: 2.5rem; min-height: 2.5rem; border: 1px solid #bca16c; padding: 0.5rem 0.7rem; text-align: center; background: #152c40; color: #e8dec8; cursor: pointer; font: 1rem/1.6 var(--font-body, 'Avenir Next', Avenir, 'Segoe UI', sans-serif); } .ds-tool:hover { background: #27465c; } .ds-tool:focus-visible { outline: 2px solid #ad7398; outline-offset: 3px; } .ds-tools { display: flex; gap: 0.4rem; align-items: flex-end; flex-wrap: wrap; } .ds-details { position: relative; } .ds-details summary { list-style: none; } .ds-details summary::-webkit-details-marker { display: none; } .ds-menu { position: absolute; bottom: 100%; left: 0; display: grid; min-width: 12rem; padding-bottom: 0.4rem; } .ds-menu .ds-tool { text-align: left; } @media (max-width: 700px) { .ds-tools { gap: 0.3rem; } .ds-tool { padding: 0.4rem 0.5rem; font-size: 0.78rem; } }"
+    },
+    {
+      "name": "Panel action",
+      "kind": "button",
+      "description": "A bordered action in the parchment index or inspector.",
+      "html": "<button class=\"ds-action\" type=\"button\">Consult Local survey record</button>",
+      "css": ".ds-action { background: transparent; color: #253a44; border: 1px solid #bca16c; padding: 0.5rem 0.7rem; font: 1rem/1.6 var(--font-body, 'Avenir Next', Avenir, 'Segoe UI', sans-serif); cursor: pointer; } .ds-action:hover:not(:disabled) { background: #e8dec8; color: #75566b; } .ds-action:disabled { opacity: 0.5; cursor: default; } .ds-action:focus-visible { outline: 2px solid #ad7398; outline-offset: 3px; }"
+    },
+    {
+      "name": "Index search",
+      "kind": "input",
+      "refersTo": "index-search",
+      "description": "A labelled search field at the top of the place index.",
+      "html": "<div class=\"ds-search\"><label for=\"ds-place-search\">Search the index</label><input id=\"ds-place-search\" type=\"search\"></div>",
+      "css": ".ds-search { color: #253a44; font: 1rem/1.6 var(--font-body, 'Avenir Next', Avenir, 'Segoe UI', sans-serif); } .ds-search label { display: block; margin-bottom: 0.4rem; } .ds-search input { box-sizing: border-box; width: 100%; padding: 0.65rem; font: inherit; color: inherit; background: transparent; border: 1px solid #a58a50; } .ds-search input:focus-visible { outline: 2px solid #ad7398; outline-offset: 3px; }"
+    },
+    {
+      "name": "Place index rows",
+      "kind": "custom",
+      "description": "Ruled rows with a parchment highlight for the inspected place.",
+      "html": "<ul class=\"ds-places\"><li><button class=\"ds-place\" type=\"button\">Primary star</button></li><li><button class=\"ds-place\" type=\"button\" aria-current=\"true\">Main world</button></li><li><button class=\"ds-place\" type=\"button\">Major secondary body</button></li></ul>",
+      "css": ".ds-places { list-style: none; padding: 0; margin: 1rem 0; } .ds-place { width: 100%; text-align: left; padding: 0.5rem 0.7rem; font: 1rem/1.6 var(--font-body, 'Avenir Next', Avenir, 'Segoe UI', sans-serif); background: transparent; color: #253a44; border: 0; border-bottom: 1px solid #d3c4a9; cursor: pointer; } .ds-place:hover, .ds-place[aria-current] { background: #e8dec8; color: #75566b; } .ds-place:focus-visible { outline: 2px solid #ad7398; outline-offset: 3px; }"
+    },
+    {
+      "name": "World inspector panel",
+      "kind": "custom",
+      "refersTo": "atlas-panel",
+      "description": "The parchment overlay for the selected place, its profile, and evidence.",
+      "html": "<section class=\"ds-panel\" aria-label=\"World inspector\"><div class=\"ds-panel-controls\"><button class=\"ds-close\" type=\"button\" aria-label=\"Close inspector\">×</button></div><h2 class=\"ds-place-title\">Main world</h2><p class=\"ds-location\">◇ Current location</p><section class=\"ds-profile\" aria-label=\"World profile\"><h3>World profile</h3><div class=\"ds-profile-code\" aria-label=\"Compact world profile\"><span class=\"ds-code-cell\"><span role=\"img\" aria-label=\"Starport, established, class A\">A</span></span><span class=\"ds-code-cell\"><span role=\"img\" aria-label=\"Size, established, rating 7\">7</span></span><span class=\"ds-code-cell\"><span role=\"img\" aria-label=\"Atmosphere, established, rating 9\">9</span></span><span class=\"ds-code-cell\"><span role=\"img\" aria-label=\"Hydrographics, established, rating 10\">A</span></span><span class=\"ds-code-cell\"><span role=\"img\" aria-label=\"Population, established, rating 6\">6</span></span><span class=\"ds-code-cell\"><span role=\"img\" aria-label=\"Government, established, rating 2\">2</span></span><span class=\"ds-code-cell\"><span role=\"img\" aria-label=\"Law level, established, rating 4\">4</span></span><span class=\"ds-code-cell\"><span class=\"ds-profile-separator\" aria-hidden=\"true\">-</span><span role=\"img\" aria-label=\"Tech level, established, rating 14\">E</span></span></div><p class=\"ds-legend\"><span>● Established</span> <span>◇ Uncertain</span> <span>! Disputed</span> <span>? Unknown</span></p><p>Gas giant: Yes (established)</p></section><p>The acquired records describe a populated world. An atmosphere has been reported.</p><details><summary>World details</summary><dl><dt>Starport</dt><dd>Established · Class A — excellent installation</dd></dl></details><details><summary>Reports &amp; sources</summary><p>Public survey of the main world.</p></details></section>",
+      "css": ".ds-panel { box-sizing: border-box; width: min(22rem, 100%); padding: 1rem 1.2rem; background: #f5f0e5; color: #253a44; border: 1px solid #bca16c; border-top: 3px double #a58a50; border-radius: 8px 0; box-shadow: 0 8px 30px #0008; font: 1rem/1.6 var(--font-body, 'Avenir Next', Avenir, 'Segoe UI', sans-serif); } .ds-panel-controls { display: flex; justify-content: flex-end; } .ds-close { padding: 0 0.3rem; border: 0; background: transparent; color: inherit; font: 1.5rem/1 var(--font-body, 'Avenir Next', Avenir, 'Segoe UI', sans-serif); cursor: pointer; } .ds-place-title { margin-block: 0.25rem 0.5rem; font: 500 1.5rem/1.15 Georgia, serif; text-wrap: balance; } .ds-location { margin: 0.4rem 0; color: #5e5133; font-size: 0.85rem; } .ds-panel details { margin-block: 0.75rem; } .ds-panel summary { cursor: pointer; font-weight: 600; } .ds-panel :focus-visible { outline: 2px solid #ad7398; outline-offset: 3px; } .ds-profile { margin-top: 0.75rem; padding-block: 0.65rem; border-block: 1px solid #d3c4a9; } .ds-profile h3 { margin: 0 0 0.375rem; font-size: inherit; font-weight: 600; } .ds-profile p { margin: 0.375rem 0 0; } .ds-profile-code { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.25em 0.05em; font: 700 1.35rem/1.2 monospace; } .ds-code-cell { display: flex; align-items: flex-start; } .ds-profile-code [role=\"img\"] { display: grid; gap: 0.15em; min-width: 1.05ch; text-align: center; color: #315b4c; } .ds-profile-code [role=\"img\"]::after { content: \"●\"; display: block; font: 0.65rem/1 sans-serif; } .ds-legend { display: flex; flex-wrap: wrap; gap: 0.125rem 0.625rem; color: #606c70; font-size: 0.85rem; line-height: 1.4; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "An interstellar passenger liner meets an astronomical navigation instrument",
+    "overview": "An interstellar passenger liner meets an astronomical navigation instrument. Draw on Art Deco travel posters, vintage cartography, astronomical charts, and ocean liner ephemera. The result should feel immersive, sophisticated, atmospheric, and purposeful. Use strong typography, clear hierarchy, and ornament with a navigational or structural purpose.\n\nThe existing atlas applies this identity through the dark chart, parchment overlays, gold rules, and the J/W Interstellar Atlas badge. The frontmatter records the current implementation. The logo and palette are starting points for future design work. Explore alternatives when they strengthen the direction or improve legibility.",
+    "dos": [
+      "Do give chart geometry, labels, and selection priority over interface chrome.",
+      "Do use typography and spacing to separate descriptions, mechanical values, and evidence. Add rules or frames where they clarify grouping or interaction.",
+      "Do preserve keyboard, touch, reduced-motion, and graphics-fallback workflows, along with the [player-safe information boundaries](PRODUCT.md#capabilities-and-constraints)."
+    ],
+    "donts": [
+      "Avoid generic SaaS dashboard layouts, excessive cards and borders, and decorative flourishes without a clear purpose.",
+      "Avoid repeated labels or headings that restate information already in view."
+    ]
+  }
+}
