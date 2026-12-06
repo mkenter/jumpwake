@@ -2,7 +2,7 @@
   "name": "jumpwake",
   "private": true,
   "version": "0.1.0",
-  "description": "A player-safe interstellar atlas for Classic Traveller 1981 tabletop play.",
+  "description": "An independent procedural interstellar atlas for tabletop RPG play.",
   "license": "MIT",
   "type": "module",
   "engines": {

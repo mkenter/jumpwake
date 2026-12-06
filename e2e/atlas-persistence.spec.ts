@@ -1,9 +1,18 @@
 import { expect, test } from '@playwright/test';
 import { openIndex, openInspector } from './atlas-controls';
+import { createGeneratedAtlas } from '../src/data/generatedAtlas';
 
 test('restores reports, consultation, declaration and a disputed partial profile together', async ({
   page,
 }) => {
+  const seed = Array.from({ length: 100 }, (_, i) => String(i)).find((value) =>
+    createGeneratedAtlas(value).system.places.some(
+      (place) => place.kind === 'moon',
+    ),
+  )!;
+  await page.addInitScript((value) => {
+    Object.defineProperty(crypto, 'randomUUID', { value: () => value });
+  }, seed);
   await page.goto('/');
   await openIndex(page);
   await page
@@ -74,11 +83,11 @@ test('restores reports, consultation, declaration and a disputed partial profile
   await openIndex(page);
   await page
     .getByRole('region', { name: 'Known places' })
-    .getByRole('button', { name: 'Major secondary body' })
+    .getByRole('button', { name: 'Satellite 1' })
     .click();
   await page.getByText('Reports & sources', { exact: true }).click();
   await expect(
-    page.getByText('Schematic position of the major secondary body.').first(),
+    page.getByText('Local record of satellite 1.').first(),
   ).toBeVisible();
 });
 

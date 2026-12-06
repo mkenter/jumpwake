@@ -6,7 +6,22 @@ import type { AtlasSnapshot } from '../src/engine/snapshot';
 // Both snapshots contain exactly the same player knowledge and eligible offer.
 // The second has different materialized facts, including a distant hidden body.
 function snapshots(): [AtlasSnapshot, AtlasSnapshot] {
-  const { system, knowledge, context } = createGeneratedAtlas('equivalence');
+  const seed = Array.from({ length: 100 }, (_, i) => String(i)).find(
+    (value) => {
+      const system = createGeneratedAtlas(value).system;
+      return (
+        system.places.some((place) => place.kind === 'moon') &&
+        system.places.length < 19 &&
+        system.relationships.filter(
+          (relation) =>
+            relation.to === system.mainWorld &&
+            system.places.find((place) => place.id === relation.from)?.kind ===
+              'moon',
+        ).length < 2
+      );
+    },
+  )!;
+  const { system, knowledge, context } = createGeneratedAtlas(seed);
   const profileFields = new Set([
     'starport',
     'size',
@@ -43,6 +58,7 @@ function snapshots(): [AtlasSnapshot, AtlasSnapshot] {
     },
   };
   const second = structuredClone(first);
+  const secret = 'secret-body' as typeof system.mainWorld;
   second.system = {
     ...second.system,
     profile: {
@@ -64,19 +80,11 @@ function snapshots(): [AtlasSnapshot, AtlasSnapshot] {
         ...place,
         position: [999, -500, 250] as const,
       })),
-      {
-        id: 'secret-body' as never,
-        kind: 'secondary',
-        position: [100000, 0, 0],
-      },
+      { id: secret, kind: 'moon', position: [999, -500, 250] },
     ],
     relationships: [
       ...second.system.relationships,
-      {
-        from: 'secret-body' as never,
-        to: second.system.places[0]!.id,
-        kind: 'orbits',
-      },
+      { from: secret, to: system.mainWorld, kind: 'orbits' },
     ],
   };
   return [first, second];
@@ -265,11 +273,11 @@ test('hidden objective differences do not change the production atlas before or 
     expect(restoredView.accessibility).not.toContain('secret-body');
     observations.push(restoredView);
     await openIndex(page);
-    await page.getByRole('searchbox').fill('Major');
+    await page.getByRole('searchbox').fill('Satellite');
     await expect(
       page
         .getByRole('region', { name: 'Known places' })
-        .getByRole('button', { name: 'Major secondary body' }),
+        .getByRole('button', { name: 'Satellite 1' }),
     ).toBeVisible();
     await page.getByRole('searchbox').fill('secret-body');
     await expect(page.getByText('No known places match.')).toBeVisible();
@@ -303,17 +311,17 @@ test('keyboard inspection and discovery survive graphics loss and backup restore
   ).toBeDisabled();
   const secondary = page
     .getByRole('region', { name: 'Known places' })
-    .getByRole('button', { name: 'Major secondary body' });
+    .getByRole('button', { name: 'Satellite 1' });
   await openIndex(page);
   await secondary.focus();
   await page.keyboard.press('Enter');
   await expect(
-    page.getByRole('heading', { name: 'Major secondary body' }),
+    page.getByRole('heading', { name: 'Satellite 1' }),
   ).toBeFocused();
   await page.getByText('Reports & sources', { exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(
-    page.getByText('Schematic position of the major secondary body.').first(),
+    page.getByText('Local record of satellite 1.').first(),
   ).toBeVisible();
   await openBackup(page);
   const downloadPromise = page.waitForEvent('download');
@@ -348,12 +356,12 @@ test('keyboard inspection and discovery survive graphics loss and backup restore
   await secondary.focus();
   await page.keyboard.press('Enter');
   await expect(
-    page.getByRole('heading', { name: 'Major secondary body' }),
+    page.getByRole('heading', { name: 'Satellite 1' }),
   ).toBeFocused();
   await page.getByText('Reports & sources', { exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(
-    page.getByText('Schematic position of the major secondary body.').first(),
+    page.getByText('Local record of satellite 1.').first(),
   ).toBeVisible();
   await openIndex(page);
   await page.getByText('Record a report', { exact: true }).focus();
